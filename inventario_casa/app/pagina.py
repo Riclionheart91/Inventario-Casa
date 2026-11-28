@@ -25,12 +25,20 @@ def indirizzo_pubblico(url: str) -> bool:
         return False
 
 
+class _Redir(urllib.request.HTTPRedirectHandler):
+    """Ogni reindirizzamento si controlla PRIMA di seguirlo (non dopo): cosi nessuna richiesta parte verso la rete di casa."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not indirizzo_pubblico(urljoin(req.full_url, newurl)):
+            raise ValueError("indirizzo non consentito")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def scarica(url: str, timeout: float = 8.0) -> Optional[str]:
     if not indirizzo_pubblico(url):
         return None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.build_opener(_Redir).open(req, timeout=timeout) as r:
             if not indirizzo_pubblico(r.geturl()):   # anche dopo i reindirizzamenti
                 return None
             return r.read(LIMITE).decode("utf-8", "replace")

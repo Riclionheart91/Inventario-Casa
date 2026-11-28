@@ -2,6 +2,7 @@ import os, sys, tempfile, unittest
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.avvisi import Avvisi, testo
+testo.__test__ = False   # non e un test: pytest lo scambiava per tale
 from tests.test_fase4 import make
 
 

@@ -7,7 +7,7 @@ configuration:
     description: "Il JSON del service account Google che legge e scrive il foglio."
   shared_code:
     name: "Codice di accesso famiglia"
-    description: "Serve per l'accesso diretto (porta 8099) dai telefoni di casa."
+    description: "Serve per l'accesso diretto (porta 8099) o da internet. Almeno 8 caratteri, meglio una frase lunga."
   sola_lettura:
     name: "Sola lettura"
     description: "Acceso: l'app non scrive nulla sul foglio. Spegnilo solo per registrare movimenti."
@@ -67,7 +67,7 @@ configuration:
     description: "Facoltativo: per ricerche sul web e compiti più complessi."
   voce_token:
     name: "Parola d'ordine per la voce"
-    description: "Accende le risposte per l'assistente vocale (/voce/...)."
+    description: "Accende le risposte per l'assistente vocale (/voce/...). Almeno 8 caratteri."
   shortcut_spesa:
     name: "Comando rapido «Spesa»"
     description: "Nome del comando rapido iOS da avviare (predefinito «Spesa AppSheet»)."

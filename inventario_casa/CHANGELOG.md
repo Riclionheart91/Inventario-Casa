@@ -4,6 +4,16 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.34.0
+Sicurezza (audit completo, pensata per l'accesso da internet con Tailscale Funnel):
+- Il blocco dei tentativi ora distingue i visitatori anche dietro Tailscale: l'indirizzo reale si legge da `X-Forwarded-For` solo se la richiesta arriva da un proxy interno (mai dalla rete di casa, dove sarebbe falsificabile). Prima tutti sembravano lo stesso indirizzo: 5 errori di uno bloccavano tutta la famiglia.
+- Se molti indirizzi sbagliano insieme, ogni errore costa un'attesa crescente (fino a 5 secondi) senza bloccare chi inserisce il codice giusto.
+- L'accesso diretto resta spento se `shared_code` ha meno di 8 caratteri (l'ingresso da Home Assistant non cambia). Idem per `voce_token`.
+- Le risposte a voce (`/voce/...`) hanno un limite di tentativi per indirizzo e accettano il token anche nell'intestazione `X-Token` (non finisce nei log).
+- Foto: tetto di 8 MB anche su `/api/foto` e `/api/off/foto`.
+- Sulla porta diretta la pagina non si può incorniciare da altri siti (`frame-ancestors`, `X-Frame-Options`, `Referrer-Policy`). Dentro Home Assistant non cambia nulla.
+- Le pagine web scaricate per cercare le foto controllano ogni reindirizzamento prima di seguirlo: nessuna richiesta verso la rete di casa.
+
 ## 0.33.0
 - Scheda prodotto: nuova sezione «📦 Carichi presenti», con logica FIFO. Gli scarichi tolgono prima i carichi più vecchi (per data, poi per ordine nel foglio), quindi vedi solo ciò che resta, dal più recente: data del carico, pezzi, posizione e, se c'è, la scadenza con i giorni mancanti. Sostituisce la sezione «Scadenze». L'avviso delle scadenze e la pagina «Da fare» continuano a ragionare per scadenza più vicina.
 

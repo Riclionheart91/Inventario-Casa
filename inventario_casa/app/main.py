@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import limiti
 from .service import ApiError, Inventory
 from . import ai, aiuso, analisi, confronti, lookup, off, pagina, regole_auto, ricerca
 from .accesso import Accesso, _Mw, utente_ingress
@@ -382,6 +383,10 @@ def writable():
         raise HTTPException(403, "Modalita sola lettura attiva")
 
 
+async def _leggi_foto(f: UploadFile) -> bytes:
+    return await limiti.leggi_foto(f)
+
+
 @app.exception_handler(ApiError)
 async def _api_error(_, e: ApiError):
     return JSONResponse({"errore": e.msg}, status_code=e.status)
@@ -466,25 +471,21 @@ def arricchimento_avvia(x_code: str = Header(None)):
     return {"ok": True, "avviato": True}
 
 
-def _voce_ok(t: str):
-    tok = _env("VOCE_TOKEN")
-    if not tok:
-        raise HTTPException(403, "Risposte a voce spente: imposta voce_token nelle opzioni dell'app.")
-    if not t or not hmac.compare_digest(str(t), tok):
-        raise HTTPException(401, "Token errato")
+def _voce_ok(t: str, request: Request, x_token: str = None):
+    limiti.controlla_token_voce(ACCESSO, _env("VOCE_TOKEN"), t, x_token, request.scope)
 
 
 @app.get("/voce/manca")
-def voce_manca(t: str = ""):
+def voce_manca(request: Request, t: str = "", x_token: str = Header(None)):
     """Frase pronta per Google Home / Assist: cosa manca in casa."""
-    _voce_ok(t)
+    _voce_ok(t, request, x_token)
     return {"testo": inv().voce_manca()}
 
 
 @app.get("/voce/cerca")
-def voce_cerca(q: str = "", t: str = ""):
+def voce_cerca(request: Request, q: str = "", t: str = "", x_token: str = Header(None)):
     """Frase pronta: ho questo prodotto e dove?"""
-    _voce_ok(t)
+    _voce_ok(t, request, x_token)
     return {"testo": inv().voce_cerca(q[:80])}
 
 
@@ -779,10 +780,10 @@ def bozza_scarta(id_: str, x_code: str = Header(None)):
 async def foto(barcode: str = Form(...), file: UploadFile = File(...), retro: UploadFile = File(None), x_code: str = Header(None)):
     check(x_code)
     writable()
-    dati, mime = await file.read(), file.content_type or ""
+    dati, mime = await _leggi_foto(file), file.content_type or ""
     out = dict(inv().foto(barcode, dati, mime), id="AI")   # id: segnaposto per le versioni vecchie della pagina rimaste in cache
     if retro is not None:   # retro della confezione: serve a leggere ingredienti e valori esatti quando il prodotto entra nell'elenco di Open Food Facts
-        off_().salva_foto(barcode, await retro.read(), retro.content_type or "", "retro")
+        off_().salva_foto(barcode, await _leggi_foto(retro), retro.content_type or "", "retro")
     off_().salva_foto(barcode, dati, mime)   # la foto resta nell'app solo per poterla inviare a Open Food Facts (si cancella a invio o rifiuto)
     if _env("GEMINI_API_KEY"):   # la foto va solo a Gemini, non si salva da nessuna parte
         # risponde subito: l'AI e la ricerca web girano in background e completano la bozza quando finiscono (il salvataggio non aspetta)
@@ -1022,7 +1023,7 @@ def off_ignora(m: OffCodici, x_code: str = Header(None)):
 async def off_foto(barcode: str = Form(...), lato: str = Form("fronte"), file: UploadFile = File(...), x_code: str = Header(None)):
     check(x_code)
     writable()
-    dati, mime = await file.read(), file.content_type or ""
+    dati, mime = await _leggi_foto(file), file.content_type or ""
     if not off_().salva_foto(barcode, dati, mime, "retro" if lato == "retro" else "fronte"):
         raise HTTPException(400, "Foto non valida (JPEG, PNG o WebP, al massimo 8 MB)")
     return {"ok": True}

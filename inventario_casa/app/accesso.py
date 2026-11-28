@@ -8,9 +8,11 @@ Regole:
   invalida tutte le sessioni aperte.
 - Dopo 5 codici errati da uno stesso indirizzo c'e un blocco di 15 minuti. Codice errato e blocco danno la stessa risposta.
 Il codice non viene mai scritto nei log ne inviato al frontend."""
+import asyncio
 import hashlib
 import hmac
 import html
+import ipaddress
 import json
 import os
 import secrets
@@ -26,6 +28,10 @@ DURATA_RICORDA = 90 * 24 * 3600     # "Ricorda questo dispositivo"
 DURATA_SESSIONE = 7 * 24 * 3600     # senza "ricorda": cookie di sessione, valido al massimo una settimana
 MAX_ERRORI = 5
 BLOCCO_SECONDI = 15 * 60
+MIN_CODICE = 8                      # sotto questa lunghezza la porta diretta resta spenta (e esposta a internet con il Funnel)
+FINESTRA_GLOBALE = 10 * 60          # errori da qualsiasi indirizzo: oltre la soglia ogni errore costa un'attesa (non si blocca la famiglia)
+SOGLIA_GLOBALE = 10
+PROXY_FIDATI = tuple(x.strip() for x in os.environ.get("ACCESSO_PROXY_IPS", "127.0.0.1,::1,172.16.0.0/12").split(",") if x.strip())
 MSG_ERRORE = "Codice errato oppure troppi tentativi: riprova tra qualche minuto."
 
 
@@ -49,7 +55,7 @@ def _evento(acc, scope, tipo: str) -> None:
         return
     try:
         ingress = acc.e_ingresso_ha(scope)
-        ip = acc._ip(scope)
+        ip = acc.ip_reale(scope)
         if ingress:
             x = acc._intest(scope, b"x-forwarded-for").split(",")[0].strip()
             ip = x[:45] if x else ip
@@ -74,6 +80,7 @@ class Accesso:
         self.ora = orologio
         self._segreto: Optional[bytes] = None
         self._errori: Dict[str, List[float]] = {}   # ip -> [conteggio, bloccato_fino]
+        self._recenti: List[float] = []             # istanti degli errori di tutti gli indirizzi
 
     # --- segreto e firma -------------------------------------------------
     def _carica_segreto(self) -> bytes:
@@ -124,7 +131,15 @@ class Accesso:
         e = self._errori.get(ip)
         return bool(e and e[1] > self.ora())
 
+    def ritardo(self) -> float:
+        """Attesa (secondi) da imporre a un tentativo fallito quando molti indirizzi sbagliano insieme: frena chi prova a indovinare il codice senza bloccare gli altri."""
+        ora = self.ora()
+        self._recenti = [t for t in self._recenti if t > ora - FINESTRA_GLOBALE]
+        return 0.0 if len(self._recenti) < SOGLIA_GLOBALE else min(5.0, 0.5 * (len(self._recenti) - SOGLIA_GLOBALE + 1))
+
     def registra_errore(self, ip: str) -> None:
+        self._recenti.append(self.ora())
+        del self._recenti[:-500]
         if len(self._errori) > 2000:    # pulizia: indirizzi non piu bloccati
             ora = self.ora()
             self._errori = {k: v for k, v in self._errori.items() if v[1] > ora}
@@ -148,6 +163,26 @@ class Accesso:
     def _ip(scope) -> str:
         c = scope.get("client")
         return c[0] if c else ""
+
+    @staticmethod
+    def _fidato(ip: str) -> bool:
+        try:
+            a = ipaddress.ip_address(ip)
+            return any((a in ipaddress.ip_network(x, strict=False)) if "/" in x else a == ipaddress.ip_address(x) for x in PROXY_FIDATI)
+        except ValueError:
+            return False
+
+    def ip_reale(self, scope) -> str:
+        """Indirizzo del visitatore. Dietro Tailscale Funnel/Serve il socket e sempre quello del proxy: X-Forwarded-For si legge solo se
+        il socket e un proxy fidato (loopback o rete interna dei componenti aggiuntivi) e si prende l'ultima voce, quella aggiunta dal proxy."""
+        ip = self._ip(scope)
+        if self._fidato(ip) and not self.e_ingresso_ha(scope):
+            x = self._intest(scope, b"x-forwarded-for").split(",")[-1].strip()
+            try:
+                return str(ipaddress.ip_address(x))
+            except ValueError:
+                pass
+        return ip
 
     def e_ingresso_ha(self, scope) -> bool:
         return self._ip(scope) in INGRESS_IPS
@@ -212,6 +247,20 @@ button{width:100%%;min-height:48px;border:0;border-radius:12px;background:#69b1e
 CSP = (b"content-security-policy", b"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 
 
+SICUREZZA = [(b"x-frame-options", b"DENY"), (b"content-security-policy", b"frame-ancestors 'none'"), (b"referrer-policy", b"no-referrer"),
+             (b"x-content-type-options", b"nosniff")]
+
+
+def _con_intestazioni(send):
+    """Sulla porta diretta (mai dentro Home Assistant) la pagina non si puo incorniciare da altri siti."""
+    async def inner(m):
+        if m["type"] == "http.response.start":
+            nomi = {k.lower() for k, _ in m.get("headers", [])}
+            m = dict(m, headers=list(m.get("headers", [])) + [(k, v) for k, v in SICUREZZA if k not in nomi])
+        await send(m)
+    return inner
+
+
 class _Mw:
     def __init__(self, app, acc: Accesso):
         self.app, self.acc = app, acc
@@ -222,9 +271,15 @@ class _Mw:
                 _evento(self.acc, scope, "visita")
             return await self.app(scope, receive, send)
         acc, path = self.acc, scope.get("path", "/")
+        send = _con_intestazioni(send)
         if path.startswith("/voce/"):   # risposte a voce per Home Assistant: le protegge il proprio token (opzione voce_token)
             return await self.app(scope, receive, send)
         codice = acc.get_codice()
+        if codice and len(codice) < MIN_CODICE:
+            if path.startswith("/api/"):
+                return await _rispondi(send, 403, json.dumps({"errore": "Accesso diretto spento: il codice e troppo corto."}).encode(), "application/json")
+            return await _rispondi(send, 403, ("<!doctype html><meta charset=utf-8><title>Inventario</title><p style='font:16px system-ui;padding:24px'>%s</p>" % html.escape(
+                "Accesso diretto spento: il codice (shared_code) deve avere almeno %d caratteri. Cambialo nelle opzioni dell'app Inventario Casa." % MIN_CODICE)).encode(), "text/html; charset=utf-8")
         if not codice:
             if path.startswith("/api/"):
                 return await _rispondi(send, 403, json.dumps({"errore": "Accesso diretto spento: imposta il codice nelle opzioni dell'app."}).encode(), "application/json")
@@ -253,14 +308,18 @@ class _Mw:
         if scope["method"] == "POST":
             dati = {k: v[0] for k, v in parse_qs((await _leggi_corpo(receive)).decode("utf-8", "replace")).items()}
             ritorno = ritorno_sicuro(dati.get("ritorno", ""))
-            if acc.tenta(acc._ip(scope), dati.get("codice", ""), codice):
+            ip = acc.ip_reale(scope)
+            if acc.tenta(ip, dati.get("codice", ""), codice):
                 ck = "%s=%s; Path=/; HttpOnly; SameSite=Lax" % (COOKIE, acc.crea_sessione(codice, dati.get("ricorda") == "1"))
                 if dati.get("ricorda") == "1":
                     ck += "; Max-Age=%d" % DURATA_RICORDA
                 if acc._https(scope):
                     ck += "; Secure"
                 return await _rispondi(send, 303, b"", "text/plain", [(b"location", ritorno.encode()), (b"set-cookie", ck.encode())])
-            _evento(acc, scope, "blocco" if acc.bloccato(acc._ip(scope)) else "errato")   # mai il codice inserito
+            _evento(acc, scope, "blocco" if acc.bloccato(ip) else "errato")   # mai il codice inserito
+            attesa = acc.ritardo()
+            if attesa:
+                await asyncio.sleep(attesa)
             corpo = PAGINA % ('<div class="e" role="alert">%s</div>' % html.escape(MSG_ERRORE), html.escape(ritorno, quote=True))
             return await _rispondi(send, 401, corpo.encode(), "text/html; charset=utf-8", [CSP, (b"x-frame-options", b"DENY")])
         qs = {k: v[0] for k, v in parse_qs(scope.get("query_string", b"").decode("latin-1")).items()}

@@ -35,7 +35,7 @@ class T(unittest.TestCase):
         r = self.login(); self.assertEqual(r["st"], 303); self.assertEqual(r["h"][b"location"], b"/x")
         ck = r["h"][b"set-cookie"].decode().split(";")[0]
         self.assertTrue(chiama(self.a, "GET", "/api/stock", cookie=ck).get("app"))
-        self.cod = "nuovo"
+        self.cod = "nuovo-codice"
         self.assertEqual(chiama(self.a, "GET", "/api/stock", cookie=ck).get("st"), 401)
     def test_scadenza(self):
         ck = self.login()["h"][b"set-cookie"].decode().split(";")[0]
@@ -58,3 +58,61 @@ class T(unittest.TestCase):
     def test_esci(self):
         r = chiama(self.a, "GET", "/esci"); self.assertEqual(r["st"], 303); self.assertIn(b"Max-Age=0", r["h"][b"set-cookie"])
 if __name__ == "__main__": unittest.main()
+
+
+class TestSicurezza034(unittest.TestCase):
+    def setUp(self):
+        self.t = [1000.0]
+        self.a = Accesso(lambda: "famiglia", tempfile.mkdtemp(), lambda: self.t[0])
+
+    def _scope(self, ip, xff=None):
+        h = [(b"x-forwarded-for", xff.encode())] if xff else []
+        return {"type": "http", "headers": h, "client": (ip, 1)}
+
+    def test_ip_reale_dietro_proxy(self):
+        self.assertEqual(self.a.ip_reale(self._scope("172.30.32.1", "203.0.113.7")), "203.0.113.7")
+        self.assertEqual(self.a.ip_reale(self._scope("127.0.0.1", "1.1.1.1, 203.0.113.7")), "203.0.113.7")   # ultima voce: aggiunta dal proxy
+
+    def test_ip_falsificato_da_rete_locale_ignorato(self):
+        self.assertEqual(self.a.ip_reale(self._scope("192.168.1.50", "203.0.113.7")), "192.168.1.50")
+        self.assertEqual(self.a.ip_reale(self._scope("203.0.113.9", "10.0.0.1")), "203.0.113.9")
+
+    def test_xff_non_valido(self):
+        self.assertEqual(self.a.ip_reale(self._scope("172.30.32.1", "boh")), "172.30.32.1")
+
+    def test_blocco_per_visitatore_non_per_proxy(self):
+        def login(c, xff):
+            out = {}
+            async def inner(scope, receive, send): pass
+            mw = self.a.middleware(inner)
+            sc = {"type": "http", "method": "POST", "path": "/accesso", "query_string": b"", "headers": [(b"x-forwarded-for", xff.encode())], "client": ("172.30.32.1", 1), "scheme": "https"}
+            async def receive(): return {"type": "http.request", "body": ("codice=%s" % c).encode(), "more_body": False}
+            async def send(m):
+                if m["type"] == "http.response.start": out["st"] = m["status"]
+            asyncio.run(mw(sc, receive, send))
+            return out["st"]
+        for _ in range(5): self.assertEqual(login("sbagliato", "198.51.100.1"), 401)
+        self.assertEqual(login("famiglia", "198.51.100.1"), 401)    # attaccante bloccato
+        self.assertEqual(login("famiglia", "198.51.100.2"), 303)    # la famiglia entra lo stesso
+
+    def test_ritardo_globale(self):
+        self.assertEqual(self.a.ritardo(), 0.0)
+        for i in range(12): self.a.registra_errore("ip%d" % i)
+        self.assertGreater(self.a.ritardo(), 0.0)
+        self.t[0] += 11 * 60
+        self.assertEqual(self.a.ritardo(), 0.0)
+
+    def test_codice_corto_spento(self):
+        a = Accesso(lambda: "corto", tempfile.mkdtemp(), lambda: 1000.0)
+        self.assertEqual(chiama(a, "GET", "/api/stock").get("st"), 403)
+        self.assertEqual(chiama(a, "POST", "/accesso", corpo=b"codice=corto").get("st"), 403)
+        self.assertTrue(chiama(a, "GET", "/api/stock", ip="172.30.32.2").get("app"))   # ingress sempre ok
+
+    def test_intestazioni_sicurezza_diretto_non_ingress(self):
+        r = chiama(self.a, "GET", "/accesso")
+        self.assertEqual(r["h"][b"x-frame-options"], b"DENY")
+        ok = self.a.crea_sessione("famiglia", True)
+        r = chiama(self.a, "GET", "/api/stock", cookie=COOKIE + "=" + ok)
+        self.assertIn(b"frame-ancestors 'none'", r["h"][b"content-security-policy"])
+        r = chiama(self.a, "GET", "/api/stock", ip="172.30.32.2")
+        self.assertNotIn(b"content-security-policy", r["h"])   # dentro Home Assistant l'app deve poter stare in un riquadro

@@ -44,7 +44,10 @@ Per creare il comando rapido (una volta sola, app Comandi):
 La prima volta iOS chiede il permesso di eseguire il comando dall'app.
 
 ## Accesso
-Si usa solo tramite Home Assistant (ingress), dal pannello Inventario o dall'indirizzo https di Tailscale: la porta diretta 8099 non viene più pubblicata (dalla 0.7.1). Il codice di accesso diretto è ancora nel programma ma resta spento, perché la porta non è raggiungibile dall'esterno del container.
+Due strade. **Home Assistant (ingress):** il login è quello di Home Assistant. **Porta diretta 8099** (anche da internet con Tailscale Funnel, dalla 0.34.0 rinforzata): serve `shared_code` di almeno 8 caratteri, meglio una frase lunga. Senza codice, o con un codice più corto, la porta diretta è spenta.
+- Dopo 5 codici errati lo stesso visitatore è bloccato 15 minuti. Dietro Tailscale l'indirizzo reale si legge da `X-Forwarded-For`, ma solo se la richiesta arriva da un proxy interno (loopback o rete 172.16.0.0/12; si cambia con la variabile `ACCESSO_PROXY_IPS`).
+- Se molti indirizzi sbagliano insieme, ogni errore costa un'attesa crescente: chi prova a indovinare viene frenato, la famiglia non viene bloccata.
+- Per un Funnel su un'altra porta di Tailscale (443 è già di Home Assistant se `share_homeassistant: funnel`): `docker exec addon_a0d7b954_tailscale /opt/tailscale funnel --bg --https=8443 http://localhost:8099`.
 
 ## Arricchimento notturno e traduzione (dalla 0.8.0)
 Opzioni: `arricchimento_notturno` (acceso/spento, di default spento), `arricchimento_ora` (es. 03:00, ora italiana), `arricchimento_max` (prodotti per notte, 60). Funziona solo se `sola_lettura` e spento. Riempie solo i campi vuoti, non cambia nulla se non trova il codice (lo riprova dopo 30 giorni), traduce in italiano i testi lunghi con Gemini. Prima di accenderlo spegni `startNightlyFullEnrich` nello script Google. Il rapporto dell'ultimo giro e in `GET /api/arricchimento`.
@@ -80,7 +83,7 @@ Prima fai una copia di sicurezza del foglio su Drive: ripristina tutto. L'operaz
 Opzione `traduzione_all_avvio`: accendila una volta (con `sola_lettura` spenta) e riavvia l'app per tradurre i testi gia presenti; poi rispegnila.
 
 ## Risposte a voce (dalla 0.9.0)
-Opzione `voce_token` (una parola d'ordine a tua scelta): accende `GET /voce/manca` e `GET /voce/cerca?q=...&t=TOKEN`, che rispondono con una frase pronta ({"testo": "..."}). Da Home Assistant: file in `home_assistant/` (pacchetto `inventario_voce.yaml` e frasi `inventario_frasi_it.yaml`). Senza token il servizio e spento.
+Opzione `voce_token` (una parola d'ordine a tua scelta, almeno 8 caratteri; si può passare anche nell'intestazione `X-Token`, meglio dell'indirizzo): accende `GET /voce/manca` e `GET /voce/cerca?q=...&t=TOKEN`, che rispondono con una frase pronta ({"testo": "..."}). Da Home Assistant: file in `home_assistant/` (pacchetto `inventario_voce.yaml` e frasi `inventario_frasi_it.yaml`). Senza token il servizio e spento.
 
 ## Accesso per chi non e amministratore (dalla 0.9.5)
 Home Assistant non apre le app agli utenti non amministratori. La porta diretta 8099 e quindi di nuovo pubblicata:
