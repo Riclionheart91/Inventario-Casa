@@ -5,6 +5,7 @@
   var LUOGHI = ['Casa', 'Cantina'];
   var ICON = {
     mov: '<path d="M5 12h14M12 5v14"/>',
+    ctrl: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
     stock: '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
     spesa: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h3l2.5 11h10L21 7H7"/>',
     bozze: '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 13l2-8h10l2 8v6H5z"/>',
@@ -13,7 +14,7 @@
     off: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 21h14"/>',
     imp: '<circle cx="12" cy="12" r="3"/>'
   };
-  var TABS = [['mov', '+/-', 'Movimento +/-'], ['stock', 'Stock', 'Stock'], ['prod', 'Prodotti', 'Tutti i prodotti'], ['spesa', 'Spesa', 'Spesa'], ['bozze', 'Da fare', 'Da fare'], ['off', 'Condividi', 'Condividi su Open Food Facts'], ['imp', 'Impostazioni', 'Impostazioni']];
+  var TABS = [['mov', '+/-', 'Movimento +/-'], ['stock', 'Stock', 'Stock'], ['ctrl', 'Controllo', 'Controllo inventario'], ['prod', 'Prodotti', 'Tutti i prodotti'], ['spesa', 'Spesa', 'Spesa'], ['bozze', 'Da fare', 'Da fare'], ['off', 'Condividi', 'Condividi su Open Food Facts'], ['imp', 'Impostazioni', 'Impostazioni']];
   var $ = function (id) { return document.getElementById(id); };
   var st = { tipo: 'Carico', luogo: 'Casa', qta: 1, known: null, giac: [], riga: 0, cats: null, ro: true, fotoBlob: null, stock: [], filtro: 'Tutti', tab: 'mov' };
 
@@ -480,7 +481,7 @@
   }
   impCarica();
   function show(tab) {
-    var prima = st.tab; st.tab = tab;
+    var prima = st.tab; st.tab = tab; if (prima === 'ctrl' && tab !== 'ctrl') ctrlSalvaTutto();
     if (tab === 'imp' && prima !== 'imp' && !impLargo()) impVista = '';   // dal telefono si riparte sempre dall'elenco
     TABS.forEach(function (t) {
       $('v-' + t[0]).hidden = t[0] !== tab;
@@ -493,6 +494,7 @@
     if (tab === 'stock' || tab === 'prod') hintSwipe('v-' + tab);
     if (tab !== 'mov') stopScan();
     if (tab === 'stock') loadStock();
+    if (tab === 'ctrl') loadCtrl();
     if (tab === 'prod') loadProd();
     if (tab === 'imp') loadImp();
     if (tab === 'spesa') loadSpesa();
@@ -1180,6 +1182,103 @@
   }
   (function () { var occ = false; window.addEventListener('scroll', function () { if (occ) return; occ = true; requestAnimationFrame(function () { occ = false; if (!$('v-stock').hidden) titoliFissi(); }); }, true); })();
 
+
+
+  /* ---------- controllo inventario: elenco con + e − ---------- */
+  /* Ogni tocco cambia subito il numero; dopo 1,2 secondi senza altri tocchi sulla riga parte UN solo movimento (Carico o Scarico) della differenza. */
+  var ctrl = { luogo: 'Tutti', pend: {}, ui: {}, caricato: false };
+  var CTRL_ATTESA = 1200;
+  function ctrlK(r) { return [r.barcode || r.nome, r.luogo || 'Casa', r.categoria || ''].join('|'); }
+  function ctrlQ(r) { var p = ctrl.pend[ctrlK(r)]; return Math.round(((r.qta || 0) + (p ? p.d : 0)) * 100) / 100; }
+  function ctrlStato() {
+    var n = 0, k; for (k in ctrl.pend) if (ctrl.pend[k].d || ctrl.pend[k].invio) n++;
+    var e = $('ctrl-stato'); if (e) e.textContent = n ? 'Salvo ' + n + (n === 1 ? ' modifica…' : ' modifiche…') : (ctrl.salvato ? '✓ Tutto salvato' : '');
+  }
+  function ctrlAgg(r) {
+    var u = ctrl.ui[ctrlK(r)]; if (!u) return; var q = ctrlQ(r), p = ctrl.pend[ctrlK(r)], d = p ? p.d : 0;
+    u.q.textContent = String(q); u.meno.disabled = st.ro || q <= 0; u.piu.disabled = st.ro;
+    u.riga.classList.toggle('mod', !!d); u.mod.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : '';
+  }
+  function ctrlCambia(r, d) {   // d: differenza richiesta (+1, −1 o quella del conteggio scritto a mano)
+    if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; }
+    var k = ctrlK(r), p = ctrl.pend[k] || (ctrl.pend[k] = { r: r, d: 0, invio: false, t: 0 });
+    var nuovo = Math.round((ctrlQ(r) + d) * 100) / 100; if (nuovo < 0) return;
+    p.d = Math.round((p.d + d) * 100) / 100; ctrl.salvato = false;
+    clearTimeout(p.t); p.t = setTimeout(function () { ctrlScrivi(k); }, CTRL_ATTESA);
+    ctrlAgg(r); ctrlStato();
+  }
+  function ctrlScrivi(k) {
+    var p = ctrl.pend[k]; if (!p) return Promise.resolve();
+    clearTimeout(p.t); if (p.invio) return p.prom; if (!p.d) { delete ctrl.pend[k]; return Promise.resolve(); }
+    var d = p.d, r = p.r; p.d = 0; p.invio = true; ctrlStato();
+    p.prom = api('POST', 'api/movimento', { barcode: String(r.barcode), tipo: d > 0 ? 'Carico' : 'Scarico', location: r.luogo || 'Casa', quantita: Math.abs(d), categoria: r.categoria || '', prodotto: r.nome || '' })
+      .then(function () { p.r.qta = Math.round(((p.r.qta || 0) + d) * 100) / 100; st.prod = null; try { localStorage.removeItem('prodCache'); localStorage.removeItem('stockCache'); } catch (e) { /* ok */ } })
+      .catch(function (e) { p.d = Math.round((p.d + d) * 100) / 100; toast('Non salvato (' + (r.nome || '') + '): ' + e.message, true); })
+      .then(function () {
+        p.invio = false; if (!p.d) delete ctrl.pend[k]; else p.t = setTimeout(function () { ctrlScrivi(k); }, CTRL_ATTESA);
+        ctrl.salvato = !Object.keys(ctrl.pend).length; ctrlAgg(p.r); ctrlStato();
+      });
+    return p.prom;
+  }
+  function ctrlSalvaTutto() { return Promise.all(Object.keys(ctrl.pend).map(ctrlScrivi)); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) ctrlSalvaTutto(); });
+  function ctrlChips() {
+    var box = $('ctrl-chips'); box.textContent = '';
+    ['Tutti', 'Casa', 'Cantina', 'Sotto scorta'].forEach(function (f) {
+      var b = el('button', 'chip', f); b.type = 'button'; b.setAttribute('aria-pressed', String(ctrl.luogo === f));
+      b.addEventListener('click', function () { ctrl.luogo = f; ctrlChips(); renderCtrl(); });
+      box.appendChild(b);
+    });
+  }
+  function loadCtrl() {
+    ctrlChips();
+    if (!st.stock || !st.stock.length) { try { st.stock = JSON.parse(localStorage.getItem('stockCache') || 'null') || []; } catch (e) { st.stock = []; } }
+    if (st.stock.length) renderCtrl();
+    ctrlSalvaTutto().then(function () { return api('GET', 'api/stock'); }).then(function (r) {
+      r = r || []; var nuovo = JSON.stringify(r), vecchio = JSON.stringify(st.stock || []); st.stock = r; $('sub').textContent = r.length + ' righe';
+      if (nuovo !== vecchio || !$('ctrl-list').children.length) renderCtrl();
+      try { localStorage.setItem('stockCache', nuovo); } catch (e) { /* spazio pieno */ }
+    }).catch(function (e) { toast('Elenco non caricato: ' + e.message, true); });
+  }
+  function ctrlQtaManuale(r, q, u) {   // tocco sul numero: si scrive il conteggio vero, l'app calcola la differenza
+    var i = document.createElement('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.step = 'any'; i.className = 'ct-in'; i.value = ctrlQ(r); i.setAttribute('aria-label', 'Quantità di ' + r.nome);
+    var fatto = false, chiudi = function (ok) {
+      if (fatto) return; fatto = true; var v = parseFloat(String(i.value).replace(',', '.'));
+      if (i.parentNode) i.parentNode.replaceChild(u.q, i);
+      if (ok && isFinite(v) && v >= 0) ctrlCambia(r, Math.round((v - ctrlQ(r)) * 100) / 100);
+    };
+    i.addEventListener('blur', function () { chiudi(true); });
+    i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); chiudi(true); } else if (ev.key === 'Escape') chiudi(false); });
+    q.parentNode.replaceChild(i, q); i.focus(); i.select();
+  }
+  function renderCtrl() {
+    var qy = ($('ctrl-q').value || '').trim().toLowerCase(), box = $('ctrl-list'), gr = {}, ord = [];
+    box.textContent = ''; ctrl.ui = {};
+    st.stock.filter(function (r) {
+      if (ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina') { if (r.luogo !== ctrl.luogo) return false; }
+      if (ctrl.luogo === 'Sotto scorta' && !isLow(r)) return false;
+      return !qy || [r.nome, r.marca, r.categoria, r.sotto, r.tipo].join(' ').toLowerCase().indexOf(qy) >= 0;
+    }).sort(function (a, b) { return String(a.categoria || 'Altro').localeCompare(String(b.categoria || 'Altro'), 'it') || String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it'); })
+      .forEach(function (r) { var g = r.categoria || 'Altro'; if (!gr[g]) { gr[g] = []; ord.push(g); } gr[g].push(r); });
+    if (!ord.length) { box.appendChild(el('p', 'empty', 'Nessun prodotto trovato.')); return; }
+    ord.forEach(function (g) {
+      box.appendChild(el('h3', 'ct-cat', g + ' (' + gr[g].length + ')'));
+      gr[g].forEach(function (r) {
+        var pp = ctrl.pend[ctrlK(r)]; if (pp) pp.r = r;   // l'elenco e stato ricaricato: le modifiche in attesa seguono la riga nuova
+        var riga = el('div', 'ct-row'), n = el('div', 'ct-n'), sotto = [r.marca, r.conf, ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina' ? '' : r.luogo].filter(Boolean).join(' · ');
+        n.appendChild(el('b', '', r.nome)); if (sotto) n.appendChild(el('span', '', sotto));
+        if (isLow(r)) n.appendChild(el('span', 'ct-low', 'Sotto scorta'));
+        var step = el('div', 'ct-step'), meno = el('button', 'ct-b', '−'), piu = el('button', 'ct-b', '+'), q = el('button', 'ct-q', ''), mod = el('span', 'ct-mod', '');
+        meno.type = piu.type = q.type = 'button'; meno.setAttribute('aria-label', 'Togli uno: ' + r.nome); piu.setAttribute('aria-label', 'Aggiungi uno: ' + r.nome); q.setAttribute('aria-label', 'Scrivi la quantità di ' + r.nome);
+        var u = { riga: riga, q: q, meno: meno, piu: piu, mod: mod }; ctrl.ui[ctrlK(r)] = u;
+        meno.addEventListener('click', function () { ctrlCambia(r, -1); }); piu.addEventListener('click', function () { ctrlCambia(r, 1); });
+        q.addEventListener('click', function () { if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; } ctrlQtaManuale(r, u.q, u); });
+        step.appendChild(meno); step.appendChild(q); step.appendChild(piu);
+        riga.appendChild(n); riga.appendChild(mod); riga.appendChild(step); box.appendChild(riga); ctrlAgg(r);
+      });
+    });
+  }
+  $('ctrl-q').addEventListener('input', function () { renderCtrl(); });
 
   /* ---------- elenco prodotti ---------- */
   function loadProd() {

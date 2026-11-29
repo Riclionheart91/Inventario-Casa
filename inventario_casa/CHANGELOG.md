@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.35.0
+- Nuova schermata **Controllo** (nel menu in basso, dopo Stock): l'elenco di tutto ciò che hai in casa e in cantina, raggruppato per categoria, con **−** e **+** accanto a ogni prodotto. Serve per fare il giro degli scaffali e correggere i numeri al volo.
+- Ogni tocco cambia subito il numero. Dopo 1,2 secondi senza altri tocchi sulla riga parte **un solo** movimento (Carico o Scarico) con la differenza, così il foglio non si riempie di righe da 1. Uscendo dalla schermata o mettendo l'app in secondo piano, le modifiche in sospeso vengono salvate.
+- Toccando il numero scrivi il **conteggio vero** (es. 9): l'app calcola la differenza e registra il movimento.
+- Ricerca e filtri Tutti / Casa / Cantina / Sotto scorta. Con la sola lettura attiva i pulsanti sono spenti.
+
 ## 0.34.0
 Sicurezza (audit completo, pensata per l'accesso da internet con Tailscale Funnel):
 - Il blocco dei tentativi ora distingue i visitatori anche dietro Tailscale: l'indirizzo reale si legge da `X-Forwarded-For` solo se la richiesta arriva da un proxy interno (mai dalla rete di casa, dove sarebbe falsificabile). Prima tutti sembravano lo stesso indirizzo: 5 errori di uno bloccavano tutta la famiglia.

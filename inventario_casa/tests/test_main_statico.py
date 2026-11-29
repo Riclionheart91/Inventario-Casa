@@ -26,5 +26,24 @@ class TMainStatico(unittest.TestCase):
         self.assertIn("immutable", t)      # i file con ?v=... si tengono a lungo: cambiano solo a ogni release
 
 
+class TControllo(unittest.TestCase):
+    """Schermata Controllo (0.35.0): il menu, la sezione e gli stili ci sono, e non si svuota l'elenco in memoria dopo un salvataggio."""
+    STATIC = os.path.join(os.path.dirname(MAIN), "static")
+
+    def _leggi(self, n):
+        return open(os.path.join(self.STATIC, n), encoding="utf-8").read()
+
+    def test_menu_e_sezione(self):
+        self.assertIn("['ctrl', 'Controllo'", self._leggi("app.js"))
+        self.assertIn('id="v-ctrl"', self._leggi("index.html"))
+        self.assertIn(".ct-b", self._leggi("ios2.css"))
+
+    def test_un_solo_movimento_per_riga_e_niente_azzera_cache(self):
+        js = self._leggi("app.js"); a = js.index("function ctrlScrivi"); b = js.index("function ctrlSalvaTutto")
+        blocco = js[a:b]
+        self.assertIn("Math.abs(d)", blocco)           # la differenza netta in una sola richiesta
+        self.assertNotIn("azzeraCache()", blocco)      # svuoterebbe st.stock e quindi ricerca e filtri
+
+
 if __name__ == "__main__":
     unittest.main()
