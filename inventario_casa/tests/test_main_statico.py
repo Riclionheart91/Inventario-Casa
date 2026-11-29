@@ -45,5 +45,10 @@ class TControllo(unittest.TestCase):
         self.assertNotIn("azzeraCache()", blocco)      # svuoterebbe st.stock e quindi ricerca e filtri
 
 
+    def test_annulla_dentro_la_finestra(self):
+        js = self._leggi("app.js"); self.assertIn("function ctrlAnnulla", js); self.assertIn("CTRL_ATTESA = 1200", js)
+        a = js.index("function ctrlAnnulla"); self.assertIn("clearTimeout(p.t)", js[a:a + 400])
+
+
 if __name__ == "__main__":
     unittest.main()

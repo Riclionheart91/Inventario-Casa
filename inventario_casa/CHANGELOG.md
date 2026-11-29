@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.35.1
+- Controllo: pulsante **Annulla** sotto i filtri. Compare per 1,2 secondi dopo un tocco su − o +, prima che il movimento venga registrato: se lo tocchi, i numeri tornano come prima e nel foglio non viene scritto nulla. Passato il tempo il pulsante sparisce e la modifica è salvata.
+
 ## 0.35.0
 - Nuova schermata **Controllo** (nel menu in basso, dopo Stock): l'elenco di tutto ciò che hai in casa e in cantina, raggruppato per categoria, con **−** e **+** accanto a ogni prodotto. Serve per fare il giro degli scaffali e correggere i numeri al volo.
 - Ogni tocco cambia subito il numero. Dopo 1,2 secondi senza altri tocchi sulla riga parte **un solo** movimento (Carico o Scarico) con la differenza, così il foglio non si riempie di righe da 1. Uscendo dalla schermata o mettendo l'app in secondo piano, le modifiche in sospeso vengono salvate.

@@ -1190,9 +1190,18 @@
   var CTRL_ATTESA = 1200;
   function ctrlK(r) { return [r.barcode || r.nome, r.luogo || 'Casa', r.categoria || ''].join('|'); }
   function ctrlQ(r) { var p = ctrl.pend[ctrlK(r)]; return Math.round(((r.qta || 0) + (p ? p.d : 0)) * 100) / 100; }
+  function ctrlNonInviate() { var k, n = 0; for (k in ctrl.pend) if (ctrl.pend[k].d) n++; return n; }
   function ctrlStato() {
     var n = 0, k; for (k in ctrl.pend) if (ctrl.pend[k].d || ctrl.pend[k].invio) n++;
-    var e = $('ctrl-stato'); if (e) e.textContent = n ? 'Salvo ' + n + (n === 1 ? ' modifica…' : ' modifiche…') : (ctrl.salvato ? '✓ Tutto salvato' : '');
+    var e = $('ctrl-stato'); if (!e) return; e.textContent = '';
+    e.appendChild(document.createTextNode(n ? 'Salvo ' + n + (n === 1 ? ' modifica…' : ' modifiche…') : (ctrl.salvato ? '✓ Tutto salvato' : '')));
+    if (ctrlNonInviate()) { var b = el('button', 'chip ct-ann', 'Annulla'); b.type = 'button'; b.addEventListener('click', ctrlAnnulla); e.appendChild(b); }   // visibile solo finche la modifica non e partita
+  }
+  function ctrlAnnulla() {   // toglie le modifiche non ancora inviate (quelle dentro i 1,2 secondi): i numeri tornano come prima
+    var k, rit = [];
+    for (k in ctrl.pend) { var p = ctrl.pend[k]; if (!p.d) continue; clearTimeout(p.t); p.d = 0; rit.push(p.r); if (!p.invio) delete ctrl.pend[k]; }
+    ctrl.salvato = !Object.keys(ctrl.pend).length; rit.forEach(ctrlAgg); ctrlStato();
+    if (rit.length) toast('Modifica annullata.');
   }
   function ctrlAgg(r) {
     var u = ctrl.ui[ctrlK(r)]; if (!u) return; var q = ctrlQ(r), p = ctrl.pend[ctrlK(r)], d = p ? p.d : 0;
