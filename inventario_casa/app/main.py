@@ -12,6 +12,8 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadF
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from typing import List
+
 from pydantic import BaseModel
 
 from . import limiti
@@ -727,6 +729,21 @@ def revisione_avvia(x_code: str = Header(None)):
     check(x_code)
     threading.Thread(target=lambda: rev().esegui(), daemon=True).start()
     return {"ok": True, "avviato": True}
+
+
+class Proposta(BaseModel):
+    titolo: str
+    prima: str = ""
+    dopo: str = ""
+    motivo: str = ""
+    azione: dict
+
+
+@app.post("/api/revisione/proposte")
+def revisione_proposte(p: List[Proposta], x_code: str = Header(None)):
+    """Mette correzioni in «Da fare». Non scrive sul foglio: lo fa solo l'approvazione."""
+    check(x_code)
+    return rev().aggiungi_proposte([x.dict() for x in p])
 
 
 @app.post("/api/approvazioni/{id_}")

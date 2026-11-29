@@ -56,9 +56,13 @@ class TControllo(unittest.TestCase):
         self.assertIn("show('ctrl')", js)                                        # pulsante in Impostazioni
         self.assertIn("Apri l\\'inventario", js)
 
-    def test_raggruppato_per_tipologia(self):
+    def test_raggruppato_per_categoria_e_sottocategoria(self):
         js = self._leggi("app.js")
-        self.assertIn("function ctrlTipo", js); self.assertIn("Senza tipologia", js)
+        self.assertIn("function ctrlGrp", js); self.assertIn("'ct-sub'", js); self.assertIn("'ct-tipo'", js)
+
+    def test_endpoint_proposte(self):
+        t = open(MAIN, encoding="utf-8").read()
+        self.assertIn('@app.post("/api/revisione/proposte")', t); self.assertIn("from typing import List", t)
 
 
 if __name__ == "__main__":

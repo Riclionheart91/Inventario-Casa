@@ -111,4 +111,7 @@ Per i prodotti già presenti su Open Food Facts, in «Da fare» compaiono schede
 Per prodotti senza codice a barre (fatti in casa, sfusi) crei un codice nel formato `PERS` + 9 cifre casuali. Non viene mai cercato su Open Food Facts o altre banche dati: la scheda si compila a mano e la foto del fronte non serve. L'AI può suggerire categoria e tipo solo dopo, con il pulsante dedicato. L'etichetta per la stampante riporta il codice in un QR.
 
 ## Controllo inventario (dalla 0.35.0)
-Schermata «Controllo», che si apre dal pulsante «Apri l'inventario» in cima alle Impostazioni: elenco dei prodotti raggruppati per tipologia (con totale pezzi) con − e +. Un tocco cambia il numero; dopo 1,2 secondi parte un solo Carico o Scarico con la differenza. Tocca il numero per scrivere il conteggio reale. Filtri: Tutti, Casa, Cantina, Sotto scorta.
+Schermata «Controllo», che si apre dal pulsante «Apri l'inventario» in cima alle Impostazioni: elenco dei prodotti per categoria e sottocategoria (con totale pezzi), la tipologia sotto il nome, con − e +. Un tocco cambia il numero; dopo 1,2 secondi parte un solo Carico o Scarico con la differenza. Tocca il numero per scrivere il conteggio reale. Filtri: Tutti, Casa, Cantina, Sotto scorta.
+
+## Controlli sui tipi nella revisione (dalla 0.36.0)
+La revisione a tappeto segnala, oltre ai tipi quasi uguali già noti: refusi (un tipo che somiglia a un altro o alle parole del nome dei suoi prodotti), tipi sparsi in più sottocategorie, categorie quasi uguali (solo l'emoji cambia) e molti tipi con un solo prodotto. Si lancia da Impostazioni → Revisione a tappeto; ogni correzione resta una proposta finché non la approvi.

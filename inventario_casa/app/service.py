@@ -1266,7 +1266,14 @@ class Inventory:
 
     def unisci_tipo(self, da: str, a: str) -> int:
         """I prodotti del tipo `da` passano ad `a`; il tipo `da` viene rifiutato (unito)."""
+        a = re.sub(r"\s+", " ", str(a or "")).strip()[:40]
+        esistente = next((t for t in self.tipi() if t.casefold() == a.casefold()), None)
+        a = esistente or a[:1].upper() + a[1:]
         self._rinomina_tipo(da, a)
+        if not esistente:   # il tipo di arrivo e nuovo (per esempio «Spezie»): si crea con la scorta del vecchio, se c'era
+            prima = next((r for r in self._dicts(SH_AIT, True) if str(r.get("Tipo", "") or "").strip().casefold() == da.casefold()), {})
+            self.store.append_row(SH_AIT, {"Tipo": a, "Scorta_min": prima.get("Scorta_min", 0) or 0, "Stato": ST_PENDING[SH_AIT], "Note": "creato dall'unione con %s" % da})
+            self._drop(SH_AIT)
         return self.rifiuta_tipo(da, "unito al tipo %s" % a)
 
     def rifiuta_tipo(self, tipo: str, nota: str = "") -> int:

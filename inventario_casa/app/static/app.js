@@ -1206,8 +1206,8 @@
     ctrl.salvato = !Object.keys(ctrl.pend).length; rit.forEach(ctrlAgg); ctrlStato();
     if (rit.length) toast('Modifica annullata.');
   }
-  function ctrlTipo(r) { return String(r.tipo || '').trim() || 'Senza tipologia'; }
-  function ctrlGruppo(g) {   // titolo del gruppo: tipologia, quanti prodotti, pezzi in totale (si aggiorna ai tocchi)
+  function ctrlGrp(r) { return (r.categoria || 'Altro') + ' › ' + (r.sotto || 'Altro'); }
+  function ctrlGruppo(g) {   // titolo della sottocategoria: quanti prodotti e quanti pezzi in totale (si aggiorna ai tocchi)
     var G = ctrl.gr[g]; if (!G) return; var pz = 0; G.righe.forEach(function (r) { pz += ctrlQ(r); });
     G.n.textContent = G.righe.length + (G.righe.length === 1 ? ' prodotto · ' : ' prodotti · ') + (Math.round(pz * 100) / 100) + ' pz';
   }
@@ -1215,7 +1215,7 @@
     var u = ctrl.ui[ctrlK(r)]; if (!u) return; var q = ctrlQ(r), p = ctrl.pend[ctrlK(r)], d = p ? p.d : 0;
     u.q.textContent = String(q); u.meno.disabled = st.ro || q <= 0; u.piu.disabled = st.ro;
     u.riga.classList.toggle('mod', !!d); u.mod.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : '';
-    ctrlGruppo(ctrlTipo(r));
+    ctrlGruppo(ctrlGrp(r));
   }
   function ctrlCambia(r, d) {   // d: differenza richiesta (+1, −1 o quella del conteggio scritto a mano)
     if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; }
@@ -1277,24 +1277,30 @@
       if (ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina') { if (r.luogo !== ctrl.luogo) return false; }
       if (ctrl.luogo === 'Sotto scorta' && !isLow(r)) return false;
       return !qy || [r.nome, r.marca, r.categoria, r.sotto, r.tipo].join(' ').toLowerCase().indexOf(qy) >= 0;
-    }).sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it'); })
-      .forEach(function (r) { var g = ctrlTipo(r); if (!gr[g]) { gr[g] = []; ord.push(g); } gr[g].push(r); });
-    ord.sort(function (a, b) { if (a === 'Senza tipologia') return 1; if (b === 'Senza tipologia') return -1; return a.localeCompare(b, 'it'); });   // per tipologia, in ordine; chi non ce l'ha in fondo
+    }).sort(function (a, b) {   // categoria, sottocategoria, poi per tipo (chi non ce l'ha in fondo) e per nome: i prodotti dello stesso tipo restano vicini
+      var ta = String(a.tipo || '').trim(), tb = String(b.tipo || '').trim();
+      return String(a.categoria || 'Altro').localeCompare(String(b.categoria || 'Altro'), 'it') || String(a.sotto || 'Altro').localeCompare(String(b.sotto || 'Altro'), 'it')
+        || (!ta !== !tb ? (ta ? -1 : 1) : ta.localeCompare(tb, 'it')) || String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it');
+    }).forEach(function (r) { var c = r.categoria || 'Altro', g = ctrlGrp(r); if (!gr[c]) { gr[c] = {}; ord.push(c); } if (!gr[c][g]) gr[c][g] = []; gr[c][g].push(r); });
     if (!ord.length) { box.appendChild(el('p', 'empty', 'Nessun prodotto trovato.')); return; }
-    ord.forEach(function (g) {
-      var th = el('h3', 'ct-cat'), tn = el('span', 'ct-gn', g), tc = el('span', 'ct-gc', ''); th.appendChild(tn); th.appendChild(tc); box.appendChild(th); ctrl.gr[g] = { righe: gr[g], n: tc };
-      gr[g].forEach(function (r) {
-        var pp = ctrl.pend[ctrlK(r)]; if (pp) pp.r = r;   // l'elenco e stato ricaricato: le modifiche in attesa seguono la riga nuova
-        var riga = el('div', 'ct-row'), n = el('div', 'ct-n'), sotto = [r.marca, r.conf, r.sotto || r.categoria, ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina' ? '' : r.luogo].filter(Boolean).join(' · ');
-        n.appendChild(el('b', '', r.nome)); if (sotto) n.appendChild(el('span', '', sotto));
-        if (isLow(r)) n.appendChild(el('span', 'ct-low', 'Sotto scorta'));
-        var step = el('div', 'ct-step'), meno = el('button', 'ct-b', '−'), piu = el('button', 'ct-b', '+'), q = el('button', 'ct-q', ''), mod = el('span', 'ct-mod', '');
-        meno.type = piu.type = q.type = 'button'; meno.setAttribute('aria-label', 'Togli uno: ' + r.nome); piu.setAttribute('aria-label', 'Aggiungi uno: ' + r.nome); q.setAttribute('aria-label', 'Scrivi la quantità di ' + r.nome);
-        var u = { riga: riga, q: q, meno: meno, piu: piu, mod: mod }; ctrl.ui[ctrlK(r)] = u;
-        meno.addEventListener('click', function () { ctrlCambia(r, -1); }); piu.addEventListener('click', function () { ctrlCambia(r, 1); });
-        q.addEventListener('click', function () { if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; } ctrlQtaManuale(r, u.q, u); });
-        step.appendChild(meno); step.appendChild(q); step.appendChild(piu);
-        riga.appendChild(n); riga.appendChild(mod); riga.appendChild(step); box.appendChild(riga); ctrlAgg(r);
+    ord.forEach(function (c) {
+      var n = 0; Object.keys(gr[c]).forEach(function (g) { n += gr[c][g].length; });
+      var th = el('h3', 'ct-cat'); th.appendChild(el('span', 'ct-gn', c)); th.appendChild(el('span', 'ct-gc', n + (n === 1 ? ' prodotto' : ' prodotti'))); box.appendChild(th);
+      Object.keys(gr[c]).forEach(function (g) {
+        var tc = el('span', 'ct-gc', ''), sh = el('h4', 'ct-sub'); sh.appendChild(el('span', 'ct-gn', g.split(' › ')[1])); sh.appendChild(tc); box.appendChild(sh); ctrl.gr[g] = { righe: gr[c][g], n: tc };
+        gr[c][g].forEach(function (r) {
+          var pp = ctrl.pend[ctrlK(r)]; if (pp) pp.r = r;   // l'elenco e stato ricaricato: le modifiche in attesa seguono la riga nuova
+          var riga = el('div', 'ct-row'), nm = el('div', 'ct-n'), sotto = [r.marca, r.conf, ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina' ? '' : r.luogo].filter(Boolean).join(' · ');
+          nm.appendChild(el('b', '', r.nome)); if (r.tipo) nm.appendChild(el('span', 'ct-tipo', r.tipo)); if (sotto) nm.appendChild(el('span', '', sotto));
+          if (isLow(r)) nm.appendChild(el('span', 'ct-low', 'Sotto scorta'));
+          var step = el('div', 'ct-step'), meno = el('button', 'ct-b', '−'), piu = el('button', 'ct-b', '+'), q = el('button', 'ct-q', ''), mod = el('span', 'ct-mod', '');
+          meno.type = piu.type = q.type = 'button'; meno.setAttribute('aria-label', 'Togli uno: ' + r.nome); piu.setAttribute('aria-label', 'Aggiungi uno: ' + r.nome); q.setAttribute('aria-label', 'Scrivi la quantità di ' + r.nome);
+          var u = { riga: riga, q: q, meno: meno, piu: piu, mod: mod }; ctrl.ui[ctrlK(r)] = u;
+          meno.addEventListener('click', function () { ctrlCambia(r, -1); }); piu.addEventListener('click', function () { ctrlCambia(r, 1); });
+          q.addEventListener('click', function () { if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; } ctrlQtaManuale(r, u.q, u); });
+          step.appendChild(meno); step.appendChild(q); step.appendChild(piu);
+          riga.appendChild(nm); riga.appendChild(mod); riga.appendChild(step); box.appendChild(riga); ctrlAgg(r);
+        });
       });
     });
   }

@@ -261,3 +261,7 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 .imp-go{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 14px;padding:14px 16px;border:0;border-radius:14px;background:var(--acc);color:#fff;text-align:left;cursor:pointer}
 .imp-go b{font-size:17px;font-weight:700}.imp-go span{font-size:13px;opacity:.9}.imp-go:active{filter:brightness(.9)}
 .ct-back{background:none;border:0;color:var(--acc);font-size:16px;padding:4px 0 8px;cursor:pointer;display:block}
+.ct-cat{margin:20px 4px 2px;font-size:17px;font-weight:700}.ct-cat .ct-gc{font-weight:500}
+.ct-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 4px 0;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.ct-sub .ct-gc{text-transform:none;letter-spacing:0;font-weight:500}
+.ct-n .ct-tipo{color:var(--acc);font-weight:600}

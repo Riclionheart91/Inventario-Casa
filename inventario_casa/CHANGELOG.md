@@ -4,6 +4,16 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.36.0
+- **Controllo inventario a due livelli:** prima la categoria, poi la sottocategoria (con prodotti e pezzi in totale, che si aggiornano ai tocchi); sotto il nome di ogni prodotto compare la **tipologia** e i prodotti dello stesso tipo restano vicini.
+- **Revisione a tappeto, nuovi controlli** (sempre solo proposte da approvare in «Da fare»):
+  - *refusi nei tipi:* due tipi quasi uguali (una lettera di differenza) o un tipo quasi uguale a una parola del nome dei suoi prodotti (es. «Rugú» con «Ragù alla bolognese»);
+  - *tipi in più sottocategorie* (es. «Snack» sparso in tre posti);
+  - *categorie quasi uguali* che differiscono solo per l'emoji (es. «🏠 Pulizia Casa» e «🧹 Pulizia Casa»), con una proposta di spostamento per ogni prodotto della categoria meno usata;
+  - *tanti tipi con un solo prodotto*, da accorpare in famiglie.
+- **Correzione:** unendo un tipo in uno nuovo (per esempio tre spezie in «Spezie») il tipo di arrivo ora viene creato, con la scorta di quello unito.
+- Nuovo `POST /api/revisione/proposte`: mette in «Da fare» correzioni proposte da fuori (tipo di un prodotto, unione di tipi, cambio categoria). Accetta solo queste azioni e non scrive sul foglio finché non approvi.
+
 ## 0.35.2
 - Il **Controllo inventario** non è più nel menu in basso: lo apri dal pulsante rosso **«Apri l'inventario»** in cima alle Impostazioni (⚙). Con «‹ Impostazioni» in alto torni indietro.
 - L'elenco è ora organizzato **per tipologia** (Latte, Burro, Pasta…): ogni gruppo mostra quanti prodotti contiene e quanti pezzi in totale, e il totale si aggiorna ai tocchi su − e +. I prodotti senza tipologia stanno in fondo, in «Senza tipologia». Sotto il nome compaiono marca, confezione e sottocategoria.

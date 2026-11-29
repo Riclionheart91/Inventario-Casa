@@ -35,6 +35,30 @@ def _chiave(t: str) -> str:
     return s[:-1] if len(s) > 4 and s[-1] in "ieoa" else s
 
 
+def _norm(t: str) -> str:
+    """Minuscolo, senza accenti ne simboli: «Rugú» e «Ragù» differiscono per una sola lettera."""
+    x = unicodedata.normalize("NFD", str(t or "").lower())
+    return "".join(c for c in x if c.isalnum())
+
+
+def _dist(a: str, b: str, massimo: int = 2) -> int:
+    """Distanza di Levenshtein, con uscita anticipata oltre `massimo`."""
+    if abs(len(a) - len(b)) > massimo:
+        return massimo + 1
+    prec = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prec[j] + 1, cur[j - 1] + 1, prec[j - 1] + (ca != cb)))
+        if min(cur) > massimo:
+            return massimo + 1
+        prec = cur
+    return prec[-1]
+
+
+AZIONI_PROPOSTE = {"tipo": ("bc", "tipo"), "unisci": ("da", "a"), "categoria": ("bc", "categoria", "sotto")}   # cio che si puo proporre dall'esterno
+
+
 class Revisione:
     def __init__(self, inv, suggerisci: Optional[Callable] = None, arricchisci: Optional[Callable] = None, controlla: Optional[Callable] = None, generalizza: Optional[Callable] = None, percorso: str = "",
                  oggi: Callable = datetime.now):
@@ -201,6 +225,78 @@ class Revisione:
                                        motivo="%d prodotti passerebbero a «%s»." % (len(per_tipo.get(altro.casefold(), [])), ts[0]),
                                        azione={"t": "unisci", "da": altro, "a": ts[0]}, etichetta="Unisci",
                                        prodotti=per_tipo.get(altro.casefold(), [])))
+        # 2b) refusi: un tipo quasi uguale a un altro, oppure a una parola del nome dei suoi stessi prodotti
+        usati = lambda t: len(per_tipo.get(t.casefold(), []))
+        rifiutati = {str(t.get("Tipo", "") or "").strip().casefold() for t in tipi_righe if str(t.get("Stato", "")).upper() == "RIFIUTATO"}
+        unici = sorted(set(attivi) | {str(p.get("Tipo", "") or "").strip() for p in prodotti if str(p.get("Tipo", "") or "").strip() and str(p.get("Tipo", "")).strip().casefold() not in rifiutati})   # anche i tipi usati dai prodotti ma non nel foglio dei tipi
+        for i, a in enumerate(unici):
+            for b in unici[i + 1:]:
+                na, nb2 = _norm(a), _norm(b)
+                if na == nb2 or _chiave(a) == _chiave(b) or min(len(na), len(nb2)) < 5 or _dist(na, nb2, 1) > 1:
+                    continue
+                da, verso = (a, b) if (usati(a), a) <= (usati(b), b) else (b, a)
+                voci.append(self._voce("refuso", da + ">" + verso, "Possibile refuso: %s e %s" % (a, b), prima=da, dopo="Unisci in %s" % verso,
+                                       motivo="Nomi quasi uguali: %d prodotti passerebbero a «%s»." % (usati(da), verso),
+                                       azione={"t": "unisci", "da": da, "a": verso}, etichetta="Unisci", prodotti=per_tipo.get(da.casefold(), [])))
+        for t in unici:
+            nt = _norm(t)
+            if len(nt) < 4 or " " in t.strip() or not per_tipo.get(t.casefold()):
+                continue
+            ps = per_tipo[t.casefold()]
+            if any(nt in _norm(p.get("Prodotto", "")) for p in ps):
+                continue    # il tipo compare nel nome di un prodotto: scritto bene
+            vicine: Dict[str, int] = {}
+            for p in ps:
+                for w in re.split(r"[^\w]+", str(p.get("Prodotto", "") or "")):
+                    nw = _norm(w)
+                    if len(nw) >= 4 and nw != nt and _dist(nw, nt, 1 if len(nt) < 6 else 2) <= (1 if len(nt) < 6 else 2):
+                        vicine[w[:1].upper() + w[1:].lower()] = vicine.get(w[:1].upper() + w[1:].lower(), 0) + 1
+            if vicine and not any(x.casefold() == k.casefold() for x in attivi for k in vicine if x.casefold() != t.casefold()):
+                w = sorted(vicine.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+                voci.append(self._voce("refuso", t + ">" + w, "Possibile refuso nel tipo: %s" % t, prima=t, dopo="Correggi in %s" % w,
+                                       motivo="Nel nome dei suoi prodotti compare «%s», quasi uguale al tipo." % w,
+                                       azione={"t": "unisci", "da": t, "a": w}, etichetta="Correggi", prodotti=ps))
+        # 2c) un tipo sparso in piu sottocategorie
+        sparsi: Dict[str, set] = {}
+        for p in prodotti:
+            t = str(p.get("Tipo", "") or "").strip()
+            if t and str(p.get("Sottocategoria", "") or "").strip():
+                sparsi.setdefault(t, set()).add("%s › %s" % (str(p.get("Categoria", "") or "").strip(), str(p.get("Sottocategoria", "") or "").strip()))
+        sp = ["%s: %s" % (t, " | ".join(sorted(v))) for t, v in sorted(sparsi.items()) if len(v) > 1]
+        if sp:
+            voci.append(self._voce("tipo_sparso", "n", "%d tipi presenti in più sottocategorie" % len(sp),
+                                   motivo="Può essere giusto (pasta fresca e secca), ma spesso è un tipo troppo generico o un prodotto nella sottocategoria sbagliata. " + self._elenco(sp)))
+        # 2d) categorie che differiscono solo per l'emoji o le maiuscole
+        cats_n: Dict[str, List[dict]] = {}
+        for c in inv.categorie():
+            cats_n.setdefault(_chiave(c["categoria"]), []).append(c)
+        conta_cat: Dict[str, int] = {}
+        for p in prodotti:
+            k = str(p.get("Categoria", "") or "").strip()
+            conta_cat[k] = conta_cat.get(k, 0) + 1
+        for key, cs in cats_n.items():
+            if not key or len(cs) < 2:
+                continue
+            cs = sorted(cs, key=lambda c: (-conta_cat.get(c["categoria"], 0), c["categoria"]))
+            princ = cs[0]
+            sotto_p = {_chiave(x): x for x in princ["sottocategorie"]}
+            voci.append(self._voce("cat_doppie", key, "Categorie quasi uguali: " + " e ".join(c["categoria"] for c in cs),
+                                   motivo="Differiscono solo per l'emoji o le maiuscole: i prodotti si dividono tra le due. Sotto trovi una proposta per ogni prodotto da spostare in «%s»." % princ["categoria"]))
+            for c in cs[1:]:
+                for p in prodotti:
+                    if str(p.get("Categoria", "") or "").strip() != c["categoria"] or not nbc(p.get("Barcode")):
+                        continue
+                    sc = sotto_p.get(_chiave(str(p.get("Sottocategoria", "") or "")))
+                    if sc:
+                        voci.append(self._voce("cat_doppie_p", nbc(p.get("Barcode")), "Categoria doppia: %s" % str(p.get("Prodotto", "") or nbc(p.get("Barcode"))),
+                                               prima="%s › %s" % (c["categoria"], p.get("Sottocategoria", "")), dopo="%s › %s" % (princ["categoria"], sc),
+                                               motivo="Stessa categoria scritta in due modi.", azione={"t": "categoria", "bc": nbc(p.get("Barcode")), "categoria": princ["categoria"], "sotto": sc},
+                                               etichetta="Sposta", prodotti=[p]))
+        # 2e) tanti tipi con un solo prodotto: forse mancano delle famiglie
+        singoli = sorted(t for t in unici if usati(t) == 1)
+        if len(singoli) >= 10:
+            voci.append(self._voce("tipi_singoli", "n", "%d tipi con un solo prodotto" % len(singoli),
+                                   motivo="Valuta di accorparli in famiglie (per esempio più spezie in «Spezie»): nell'elenco di Controllo i gruppi sarebbero meno e più utili. " + self._elenco(singoli)))
         # 3) tipi approvati senza prodotti
         for t in tipi_righe:
             nome = str(t.get("Tipo", "") or "").strip()
@@ -308,6 +404,39 @@ class Revisione:
             return {"ok": True, "voci": len(voci), "riepilogo": riep}
         finally:
             self._lock.release()
+
+    def aggiungi_proposte(self, proposte: List[dict]) -> dict:
+        """Mette in «Da fare» correzioni proposte da fuori (per esempio dopo un controllo a mano). Non scrive sul foglio: si applica solo ciò che approvi.
+        Si accettano solo le azioni note, con i campi giusti; la stessa proposta non si ripete."""
+        with self._lock:
+            d = self._leggi()
+            voci = d.setdefault("voci", [])
+            visti = {v.get("id") for v in voci} | set(d.get("ignorate", []))
+            prodotti = self.inv._dicts(SH_PROD, True)
+            nuove = scartate = 0
+            for pr in (proposte or [])[:100]:
+                a = pr.get("azione") if isinstance(pr, dict) else None
+                campi = AZIONI_PROPOSTE.get((a or {}).get("t")) if isinstance(a, dict) else None
+                if not campi or not all(str(a.get(c, "") or "").strip() for c in campi) or not str(pr.get("titolo", "") or "").strip():
+                    scartate += 1
+                    continue
+                a = {"t": a["t"], **{c: str(a[c]).strip()[:120] for c in campi}}
+                if a["t"] in ("tipo", "categoria"):
+                    a["bc"] = nbc(a["bc"])
+                    if not a["bc"]:
+                        scartate += 1
+                        continue
+                v = self._voce("manuale", json.dumps(a, sort_keys=True, ensure_ascii=False), str(pr["titolo"]).strip()[:120], dopo=str(pr.get("dopo", "") or "")[:120],
+                               motivo=str(pr.get("motivo", "") or "")[:300], prima=str(pr.get("prima", "") or "")[:120], azione=a,
+                               etichetta={"tipo": "Cambia il tipo", "unisci": "Unisci", "categoria": "Sposta"}[a["t"]],
+                               prodotti=[p for p in prodotti if nbc(p.get("Barcode")) == a.get("bc")] if a.get("bc") else [])
+                if v["id"] in visti:
+                    continue
+                visti.add(v["id"])
+                voci.append(v)
+                nuove += 1
+            self._salva(d)
+            return {"ok": True, "nuove": nuove, "scartate": scartate}
 
     # --- decisioni -----------------------------------------------------------
     def decidi(self, id_: str, azione: str, campi: Optional[dict] = None) -> dict:
