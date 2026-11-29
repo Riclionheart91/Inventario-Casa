@@ -141,7 +141,8 @@
   /* ---------- navigazione ---------- */
   /* Da inserire e Approvazioni compaiono nella barra solo quando c'e qualcosa da fare (o se ci si e gia dentro) */
   var NASCONDIBILI = { bozze: ['api/bozze', 'api/approvazioni', 'api/scadenze', 'api/off/confronti'], off: ['api/off/lista'] };
-  function tabVisibile(id) { if (id === 'imp') return false; return !(id in NASCONDIBILI) || st.tab === id || (st.n && st.n[id] > 0); }
+  function tabVisibile(id) { if (id === 'imp' || id === 'ctrl') return false;   // Impostazioni e Controllo si aprono dal pulsante nelle Impostazioni, non dal menu
+    return !(id in NASCONDIBILI) || st.tab === id || (st.n && st.n[id] > 0); }
   function idVisibili() { return TABS.map(function (t) { return t[0]; }).filter(tabVisibile); }
   function applicaNav() {
     var nav = $('nav'), n = 0;
@@ -431,6 +432,8 @@
       var sc = el('div', 'imp-stato ' + (guasti.length ? 'att' : 'ok'));
       sc.appendChild(el('b', '', guasti.length ? 'Attenzione' : 'Tutto a posto'));
       sc.appendChild(el('div', 'm', guasti.length ? 'Oggi l\'AI ha avuto problemi: ' + guasti.join(', ') + '. Apri «Uso dell\'AI» per i dettagli.' : 'Ultimo giro notturno: ' + (arr.ultimo || 'mai') + (st.ro ? ' · sola lettura attiva' : '')));
+      var vai = el('button', 'imp-go'); vai.type = 'button'; vai.appendChild(el('b', '', 'Apri l\'inventario')); vai.appendChild(el('span', '', 'Controlla tutto quello che hai e correggi con + e −'));
+      vai.addEventListener('click', function () { show('ctrl'); }); lista.appendChild(vai);
       lista.appendChild(sc);
       var righe = {};
       GRUPPI.forEach(function (g) {
@@ -1186,7 +1189,7 @@
 
   /* ---------- controllo inventario: elenco con + e − ---------- */
   /* Ogni tocco cambia subito il numero; dopo 1,2 secondi senza altri tocchi sulla riga parte UN solo movimento (Carico o Scarico) della differenza. */
-  var ctrl = { luogo: 'Tutti', pend: {}, ui: {}, caricato: false };
+  var ctrl = { luogo: 'Tutti', pend: {}, ui: {}, gr: {}, caricato: false };
   var CTRL_ATTESA = 1200;
   function ctrlK(r) { return [r.barcode || r.nome, r.luogo || 'Casa', r.categoria || ''].join('|'); }
   function ctrlQ(r) { var p = ctrl.pend[ctrlK(r)]; return Math.round(((r.qta || 0) + (p ? p.d : 0)) * 100) / 100; }
@@ -1203,10 +1206,16 @@
     ctrl.salvato = !Object.keys(ctrl.pend).length; rit.forEach(ctrlAgg); ctrlStato();
     if (rit.length) toast('Modifica annullata.');
   }
+  function ctrlTipo(r) { return String(r.tipo || '').trim() || 'Senza tipologia'; }
+  function ctrlGruppo(g) {   // titolo del gruppo: tipologia, quanti prodotti, pezzi in totale (si aggiorna ai tocchi)
+    var G = ctrl.gr[g]; if (!G) return; var pz = 0; G.righe.forEach(function (r) { pz += ctrlQ(r); });
+    G.n.textContent = G.righe.length + (G.righe.length === 1 ? ' prodotto · ' : ' prodotti · ') + (Math.round(pz * 100) / 100) + ' pz';
+  }
   function ctrlAgg(r) {
     var u = ctrl.ui[ctrlK(r)]; if (!u) return; var q = ctrlQ(r), p = ctrl.pend[ctrlK(r)], d = p ? p.d : 0;
     u.q.textContent = String(q); u.meno.disabled = st.ro || q <= 0; u.piu.disabled = st.ro;
     u.riga.classList.toggle('mod', !!d); u.mod.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : '';
+    ctrlGruppo(ctrlTipo(r));
   }
   function ctrlCambia(r, d) {   // d: differenza richiesta (+1, −1 o quella del conteggio scritto a mano)
     if (st.ro) { toast('Sola lettura: nessuna modifica.', true); return; }
@@ -1231,6 +1240,7 @@
   }
   function ctrlSalvaTutto() { return Promise.all(Object.keys(ctrl.pend).map(ctrlScrivi)); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) ctrlSalvaTutto(); });
+  (function () { var b = $('ctrl-back'); if (b) b.addEventListener('click', function () { show('imp'); }); })();
   function ctrlChips() {
     var box = $('ctrl-chips'); box.textContent = '';
     ['Tutti', 'Casa', 'Cantina', 'Sotto scorta'].forEach(function (f) {
@@ -1262,19 +1272,20 @@
   }
   function renderCtrl() {
     var qy = ($('ctrl-q').value || '').trim().toLowerCase(), box = $('ctrl-list'), gr = {}, ord = [];
-    box.textContent = ''; ctrl.ui = {};
+    box.textContent = ''; ctrl.ui = {}; ctrl.gr = {};
     st.stock.filter(function (r) {
       if (ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina') { if (r.luogo !== ctrl.luogo) return false; }
       if (ctrl.luogo === 'Sotto scorta' && !isLow(r)) return false;
       return !qy || [r.nome, r.marca, r.categoria, r.sotto, r.tipo].join(' ').toLowerCase().indexOf(qy) >= 0;
-    }).sort(function (a, b) { return String(a.categoria || 'Altro').localeCompare(String(b.categoria || 'Altro'), 'it') || String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it'); })
-      .forEach(function (r) { var g = r.categoria || 'Altro'; if (!gr[g]) { gr[g] = []; ord.push(g); } gr[g].push(r); });
+    }).sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it'); })
+      .forEach(function (r) { var g = ctrlTipo(r); if (!gr[g]) { gr[g] = []; ord.push(g); } gr[g].push(r); });
+    ord.sort(function (a, b) { if (a === 'Senza tipologia') return 1; if (b === 'Senza tipologia') return -1; return a.localeCompare(b, 'it'); });   // per tipologia, in ordine; chi non ce l'ha in fondo
     if (!ord.length) { box.appendChild(el('p', 'empty', 'Nessun prodotto trovato.')); return; }
     ord.forEach(function (g) {
-      box.appendChild(el('h3', 'ct-cat', g + ' (' + gr[g].length + ')'));
+      var th = el('h3', 'ct-cat'), tn = el('span', 'ct-gn', g), tc = el('span', 'ct-gc', ''); th.appendChild(tn); th.appendChild(tc); box.appendChild(th); ctrl.gr[g] = { righe: gr[g], n: tc };
       gr[g].forEach(function (r) {
         var pp = ctrl.pend[ctrlK(r)]; if (pp) pp.r = r;   // l'elenco e stato ricaricato: le modifiche in attesa seguono la riga nuova
-        var riga = el('div', 'ct-row'), n = el('div', 'ct-n'), sotto = [r.marca, r.conf, ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina' ? '' : r.luogo].filter(Boolean).join(' · ');
+        var riga = el('div', 'ct-row'), n = el('div', 'ct-n'), sotto = [r.marca, r.conf, r.sotto || r.categoria, ctrl.luogo === 'Casa' || ctrl.luogo === 'Cantina' ? '' : r.luogo].filter(Boolean).join(' · ');
         n.appendChild(el('b', '', r.nome)); if (sotto) n.appendChild(el('span', '', sotto));
         if (isLow(r)) n.appendChild(el('span', 'ct-low', 'Sotto scorta'));
         var step = el('div', 'ct-step'), meno = el('button', 'ct-b', '−'), piu = el('button', 'ct-b', '+'), q = el('button', 'ct-q', ''), mod = el('span', 'ct-mod', '');

@@ -50,5 +50,16 @@ class TControllo(unittest.TestCase):
         a = js.index("function ctrlAnnulla"); self.assertIn("clearTimeout(p.t)", js[a:a + 400])
 
 
+    def test_controllo_fuori_dal_menu_e_con_pulsante_nelle_impostazioni(self):
+        js = self._leggi("app.js")
+        self.assertIn("if (id === 'imp' || id === 'ctrl') return false", js)    # niente scheda in basso
+        self.assertIn("show('ctrl')", js)                                        # pulsante in Impostazioni
+        self.assertIn("Apri l\\'inventario", js)
+
+    def test_raggruppato_per_tipologia(self):
+        js = self._leggi("app.js")
+        self.assertIn("function ctrlTipo", js); self.assertIn("Senza tipologia", js)
+
+
 if __name__ == "__main__":
     unittest.main()

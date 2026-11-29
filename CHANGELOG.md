@@ -4,6 +4,10 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.35.2
+- Il **Controllo inventario** non è più nel menu in basso: lo apri dal pulsante rosso **«Apri l'inventario»** in cima alle Impostazioni (⚙). Con «‹ Impostazioni» in alto torni indietro.
+- L'elenco è ora organizzato **per tipologia** (Latte, Burro, Pasta…): ogni gruppo mostra quanti prodotti contiene e quanti pezzi in totale, e il totale si aggiorna ai tocchi su − e +. I prodotti senza tipologia stanno in fondo, in «Senza tipologia». Sotto il nome compaiono marca, confezione e sottocategoria.
+
 ## 0.35.1
 - Controllo: pulsante **Annulla** sotto i filtri. Compare per 1,2 secondi dopo un tocco su − o +, prima che il movimento venga registrato: se lo tocchi, i numeri tornano come prima e nel foglio non viene scritto nulla. Passato il tempo il pulsante sparisce e la modifica è salvata.
 
