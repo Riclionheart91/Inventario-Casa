@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.36.1
+- Controllo inventario: i **nomi dei prodotti si leggono per intero** (vanno a capo fino a 3 righe invece di finire in «Ricarica per diff…»), i pulsanti − e + sono un po' più stretti per lasciare spazio al nome e in fondo all'elenco c'è abbastanza margine perché il menu in basso non copra più le ultime righe.
+
 ## 0.36.0
 - **Controllo inventario a due livelli:** prima la categoria, poi la sottocategoria (con prodotti e pezzi in totale, che si aggiornano ai tocchi); sotto il nome di ogni prodotto compare la **tipologia** e i prodotti dello stesso tipo restano vicini.
 - **Revisione a tappeto, nuovi controlli** (sempre solo proposte da approvare in «Da fare»):

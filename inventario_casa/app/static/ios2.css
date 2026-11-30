@@ -265,3 +265,12 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 .ct-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 4px 0;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .ct-sub .ct-gc{text-transform:none;letter-spacing:0;font-weight:500}
 .ct-n .ct-tipo{color:var(--acc);font-weight:600}
+/* controllo: il nome si legge per intero (fino a 3 righe), pulsanti piu stretti, spazio in fondo sopra il menu */
+.ct-n b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;line-height:1.25;font-size:16px;word-break:break-word}
+.ct-b{width:40px;height:40px;border-radius:20px;font-size:24px}
+.ct-q{min-width:34px;height:40px;font-size:19px}
+.ct-step{gap:2px}
+.ct-mod:empty{display:none}
+.ct-mod{min-width:0}
+.ct-in{width:56px;height:40px}
+#ctrl-list{padding-bottom:calc(110px + env(safe-area-inset-bottom))}

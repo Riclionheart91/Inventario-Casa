@@ -65,5 +65,11 @@ class TControllo(unittest.TestCase):
         self.assertIn('@app.post("/api/revisione/proposte")', t); self.assertIn("from typing import List", t)
 
 
+    def test_nomi_leggibili(self):
+        css = self._leggi("ios2.css")
+        self.assertIn("-webkit-line-clamp:3", css)            # il nome va a capo, non si taglia con «…»
+        self.assertIn("#ctrl-list{padding-bottom", css)        # l'ultima riga non finisce sotto il menu
+
+
 if __name__ == "__main__":
     unittest.main()
