@@ -2195,17 +2195,28 @@
       if (!orizz) return;
       if (ev && ev.cancelable) ev.preventDefault();
       mx = dx; traccia.push([Date.now(), cx]); if (traccia.length > 6) traccia.shift();
-      var bw = (nav.querySelector('button') || {}).offsetWidth || 60, dir = dx < 0 ? 1 : -1;   // verso sinistra = pagina successiva
-      var e = vicino(dir) < 0 ? -dx / 8 : Math.max(-bw, Math.min(bw, -dx * (bw / 140)));
-      navInd(Math.max(-bw, Math.min(bw, e)), false);
+      ultimoX = cx; scorri(cx, false);
+    }
+    var ultimoX = 0, tmScorri = 0;
+    function sotto(cx) {   // scheda visibile sotto il dito (le estremita contano come prima/ultima)
+      var bs = [].slice.call(nav.querySelectorAll('button:not([hidden])')); if (!bs.length) return null;
+      var r0 = bs[0].getBoundingClientRect(), rN = bs[bs.length - 1].getBoundingClientRect();
+      if (cx <= r0.left) return bs[0]; if (cx >= rN.right) return bs[bs.length - 1];
+      for (var i = 0; i < bs.length; i++) { var r = bs[i].getBoundingClientRect(); if (cx >= r.left && cx <= r.right) return bs[i]; }
+      return null;
+    }
+    function scorri(cx, subito) {   // come la barra di iOS: l'indicatore segue il dito e la pagina sotto il dito si apre
+      var b = sotto(cx), ind = $('nav-ind'); if (!b) return;
+      if (ind) { ind.style.width = b.offsetWidth + 'px'; ind.style.transition = 'none'; ind.style.transform = 'translate3d(' + b.offsetLeft + 'px,0,0)'; }
+      var id = b.dataset.tab; clearTimeout(tmScorri);
+      if (id && id !== st.tab) { if (subito) show(id); else tmScorri = setTimeout(function () { if (id !== st.tab) { show(id); vibra('tic'); } }, 90); }
     }
     function fine(annullato) {
       if (!att) return; att = false;
       if (!orizz) return;
-      orizz = false; blocca = Date.now();
-      var n = traccia.length, vel = n > 1 ? (traccia[n - 1][1] - traccia[0][1]) / Math.max(1, traccia[n - 1][0] - traccia[0][0]) : 0, proj = mx + vel * 120;
-      var dir = proj < 0 ? 1 : -1, t = vicino(dir);
-      if (!annullato && Math.abs(proj) >= 40 && t >= 0) show(ids[t]); else navInd(0, true);
+      orizz = false; blocca = Date.now(); clearTimeout(tmScorri);
+      if (annullato) { navInd(0, true); return; }
+      scorri(ultimoX, true); navInd(0, true);
     }
     nav.addEventListener('touchstart', function (e) { ultimoTouch = Date.now(); if (e.touches.length === 1) inizio(e.touches[0].clientX, e.touches[0].clientY); else att = false; }, { passive: true });
     nav.addEventListener('touchmove', function (e) { ultimoTouch = Date.now(); if (att && e.touches[0]) muovi(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });

@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.37.2
+- **Barra in basso come su iOS:** facendo scorrere il dito sulla barra, l'indicatore segue il dito e si apre subito la pagina della scheda che hai sotto il dito (con una leggera vibrazione a ogni cambio); quando alzi il dito resta quella. Prima si cambiava solo di una scheda alla volta, a fine gesto. Il tocco singolo funziona come prima.
+
 ## 0.37.1
 - **iPhone aggiunto alla Home:** la pagina ora si adatta alla larghezza e all'altezza dello schermo e non esce più a destra o in alto (pulsanti «×» e barra in basso tagliati, titolo coperto). Causa: la dimensione «testo grande/piccolo» ingrandiva l'intera pagina; su iPhone e iPad ora ingrandisce solo il testo. L'app occupa esattamente lo schermo e la pagina intera non scorre più.
 
