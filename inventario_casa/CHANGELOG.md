@@ -4,6 +4,14 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.37.0
+- **Tema scuro nuovo** (segue il telefono): fondo blu notte, schede e campi più leggibili, colori di stato verde/giallo/rosso; il tema chiaro non cambia. L'accento resta rosso.
+- **Pulsante «+» tondo** (solo telefono, in Stock, Prodotti e Controllo): apre un foglio con Carico/scarico, Nuovo prodotto, Foto della scadenza, Controllo inventario e Spesa.
+- **Uso senza rete:** un banner avvisa quando manca la connessione; carichi e scarichi fatti offline vanno in **coda** (si vedono in «Azioni in attesa», si possono scartare) e partono da soli, in ordine, al ritorno della rete. Le giacenze mostrate tengono conto della coda.
+- **Fogli dal basso trascinabili** (scheda prodotto, etichetta, chat, Condividi, menu) con maniglia, chiusura trascinando, Esc e focus da tastiera; **vibrazione leggera** su conferma, annulla e apertura/chiusura dei fogli.
+- **Versione esterna su GitHub Pages:** l'app può girare fuori da Home Assistant (accesso con l'account di HA, 2FA compresa), tramite il nuovo componente «Inventario Casa» installato dal nuovo add-on **Ponte Home Assistant**. Se non lo installi, nulla cambia. Istruzioni in DOCS.md.
+- Sicurezza: il ponte entra solo con un segreto condiviso e solo dalla rete interna.
+
 ## 0.36.1
 - Controllo inventario: i **nomi dei prodotti si leggono per intero** (vanno a capo fino a 3 righe invece di finire in «Ricarica per diff…»), i pulsanti − e + sono un po' più stretti per lasciare spazio al nome e in fondo all'elenco c'è abbastanza margine perché il menu in basso non copra più le ultime righe.
 

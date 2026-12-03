@@ -1,0 +1,13 @@
+{
+  "domain": "inventario_casa",
+  "name": "Inventario Casa",
+  "version": "0.1.0",
+  "documentation": "https://github.com/riclionheart91/inventario-casa",
+  "issue_tracker": "https://github.com/riclionheart91/inventario-casa/issues",
+  "config_flow": true,
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "dependencies": ["websocket_api"],
+  "codeowners": [],
+  "requirements": []
+}

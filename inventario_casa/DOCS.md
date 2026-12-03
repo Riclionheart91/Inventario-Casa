@@ -115,3 +115,56 @@ Schermata «Controllo», che si apre dal pulsante «Apri l'inventario» in cima 
 
 ## Controlli sui tipi nella revisione (dalla 0.36.0)
 La revisione a tappeto segnala, oltre ai tipi quasi uguali già noti: refusi (un tipo che somiglia a un altro o alle parole del nome dei suoi prodotti), tipi sparsi in più sottocategorie, categorie quasi uguali (solo l'emoji cambia) e molti tipi con un solo prodotto. Si lancia da Impostazioni → Revisione a tappeto; ogni correzione resta una proposta finché non la approvi.
+
+
+## Ponte con Home Assistant (per l'app esterna)
+Permette a un'interfaccia esterna (per esempio su GitHub Pages) di usare questa app passando dal login di Home Assistant (OAuth, con la tua verifica in due passaggi), **senza aprire la porta 8099**. Schema: interfaccia esterna → websocket di Home Assistant (utente autenticato) → integrazione «Inventario Casa» → rete interna → questa app, con un'intestazione segreta.
+
+**Installazione passo-passo**
+1. Aggiorna questa app (serve la mappa `share`, già inclusa).
+2. Installa e avvia l'app **«Ponte Home Assistant»** (stesso repository). Crea il token segreto e copia l'integrazione in `custom_components`; nei log leggi i passi successivi e poi si ferma da sola.
+3. **Riavvia Home Assistant.**
+4. Impostazioni → Dispositivi e servizi → Aggiungi integrazione → **Inventario Casa**. Il nome host predefinito dell'app è `ddecf2a3-inventario-casa`: cambialo solo se l'app ha un altro indirizzo interno.
+5. Apri l'interfaccia esterna e accedi con Home Assistant.
+
+**Sicurezza**
+- **Chi può usarlo:** qualsiasi utente autenticato di Home Assistant, anche non amministratore (l'inventario è per tutta la famiglia). Chi ha un account può leggere e, se `sola_lettura` è spenta, modificare l'inventario. `sola_lettura` e le altre protezioni restano valide.
+- **Dove sta il token:** in `/share/inventario_casa/ponte_token` (permessi 600, 48 caratteri casuali). Questa app lo legge in sola lettura; non compare mai nei log né nelle risposte. L'app accetta il token solo da indirizzi di rete interna (mai da internet, mai con `X-Forwarded-For`); un token sbagliato conta come codice errato nel blocco dei tentativi.
+- **Come ruotarlo:** nell'app «Ponte Home Assistant» accendi `ruota_token`, avviala, poi spegni l'opzione. Il vecchio token smette di valere subito, senza riavviare nulla. Senza questa opzione un token esistente non viene mai sovrascritto.
+- Il ponte inoltra solo percorsi `api/…`, con metodi GET, POST, PUT, DELETE, al massimo 3 MB per richiesta e risposta, senza cookie né altre intestazioni.
+
+## App esterna su GitHub Pages
+Una copia dell'interfaccia, pubblicata su GitHub Pages, che parla con l'add-on passando da Home Assistant (il «ponte», vedi la sezione precedente). Pages ospita **solo il codice**: l'inventario, le foto e i dati restano su Home Assistant. Il login è quello di Home Assistant, quindi vale anche la verifica in due passaggi.
+
+**Cosa serve:** Home Assistant raggiungibile da Internet con un indirizzo **https** (per esempio https://casa.esempio.it) e l'integrazione «Inventario Casa» installata (il ponte).
+
+**1. Abilitare Pages (una volta, lo fai tu su GitHub)**
+- Nel repository: Settings → Pages → Source: **GitHub Actions**.
+- Alla successiva modifica di `inventario_casa/app/static/**`, `pages/**` o `tools/build_pages.py` sul ramo `main` parte il flusso «Pubblica app esterna (GitHub Pages)»; si può avviare anche a mano da Actions → «Run workflow».
+- L'indirizzo risultante è `https://<utente>.github.io/<nome-repo>/` (compare in Settings → Pages e nel riepilogo del flusso).
+
+**2. Primo accesso**
+- Apri l'indirizzo di Pages. La pagina chiede l'indirizzo di Home Assistant: scrivilo con https, senza percorso. Viene ricordato solo in questo browser.
+- «Continua» ti porta al login di Home Assistant; al ritorno l'app si apre da sola. I gettoni di accesso restano nel browser (localStorage di Pages), si rinnovano da soli e vanno solo al tuo Home Assistant.
+- Per cambiare indirizzo o uscire: apri l'indirizzo di Pages con `?esci=1` in fondo.
+
+**3. Installazione sul telefono**
+- iPhone: Safari → Condividi → «Aggiungi alla schermata Home». Android: Chrome → menu → «Installa app».
+
+**Messaggi e problemi**
+- «Il ponte con Home Assistant non risponde: installa l'integrazione «Inventario Casa»»: manca il ponte (o Home Assistant non è stato riavviato dopo averlo installato).
+- «Home Assistant non è raggiungibile»: controlla indirizzo https, connessione e che dall'esterno il sito di Home Assistant si apra.
+- «Accesso scaduto»: tocca «Accedi con Home Assistant». Succede se l'accesso viene revocato dal profilo utente di Home Assistant.
+- «Foto troppo grande per l'accesso esterno»: il ponte accetta al massimo circa 3 MB; l'app ridimensiona già le foto, riprova con una foto più piccola.
+- Le richieste lunghe (come l'analisi con AI) hanno un limite di 110 secondi.
+
+## Layout e uso senza rete
+
+- **Tema**: segue il telefono (chiaro o scuro). Il tema scuro usa superfici a livelli: sfondo, card, campi e tasti secondari sono tre blu sempre più chiari. L'accento resta il rosso.
+- **Pulsante «+»** (solo telefono): in Stock, Prodotti e Controllo compare in basso a destra, sopra la barra delle schede. Apre le azioni rapide: Carico / scarico, Nuovo prodotto, Foto della scadenza, Controllo inventario, Apri la spesa. Sparisce quando è aperta la tastiera o un foglio.
+- **Fogli dal basso**: scheda prodotto, menu di scelta e simili hanno la maniglia in alto. Si chiudono trascinando verso il basso (o con Esc, o con il loro pulsante). Se il contenuto è scorso, il trascinamento non chiude: prima si torna in cima.
+- **Senza rete**: compare il banner «Senza rete» con il numero di azioni in coda. Si possono fare, anche senza connessione, i movimenti di carico e scarico di prodotti già noti (dal modulo +/-, dalle righe di Stock e Prodotti, dalla Spesa) e il Controllo inventario con + e −. Le azioni restano nel telefono, anche chiudendo l'app, e partono da sole, in ordine, quando torna la rete.
+- **Azioni in attesa**: tocca «Vedi» nel banner per l'elenco. Ogni azione si può scartare. Se al rinvio il server la rifiuta (errore, non assenza di rete), l'azione viene tolta e compare un avviso.
+- Tutto il resto richiede la rete e lo dice chiaramente («Serve la rete»): nuovo prodotto con foto, AI, stampa, impostazioni.
+- **Vibrazione leggera** su carico/scarico confermato, annulla, apertura del «+» e chiusura di un foglio. Si spegne in Impostazioni › Aspetto e vibrazione. Su iPhone dipende dal sistema.
+- Limite noto: se l'app viene chiusa e riaperta senza connessione, la pagina può non aprirsi (non c'è una copia offline dell'app). Le azioni in coda restano e partono alla prima apertura con rete.

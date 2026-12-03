@@ -32,6 +32,7 @@ MIN_CODICE = 8                      # sotto questa lunghezza la porta diretta re
 FINESTRA_GLOBALE = 10 * 60          # errori da qualsiasi indirizzo: oltre la soglia ogni errore costa un'attesa (non si blocca la famiglia)
 SOGLIA_GLOBALE = 10
 PROXY_FIDATI = tuple(x.strip() for x in os.environ.get("ACCESSO_PROXY_IPS", "127.0.0.1,::1,172.16.0.0/12").split(",") if x.strip())
+PONTE_TOKEN_FILE = os.environ.get("PONTE_TOKEN_FILE", "/share/inventario_casa/ponte_token")   # scritto dall'app «Ponte Home Assistant»
 MSG_ERRORE = "Codice errato oppure troppi tentativi: riprova tra qualche minuto."
 
 
@@ -184,6 +185,45 @@ class Accesso:
                 pass
         return ip
 
+    # --- ponte con Home Assistant (token condiviso, solo da rete interna) ---------
+    def _token_ponte(self) -> str:
+        """Token del ponte letto dal file condiviso (cache con controllo di data/dimensione). Vuoto se il file manca: allora il ponte non e attivo."""
+        percorso = os.environ.get("PONTE_TOKEN_FILE", PONTE_TOKEN_FILE)
+        try:
+            st = os.stat(percorso)
+            chiave = (percorso, st.st_mtime_ns, st.st_size)
+            c = getattr(self, "_ponte_cache", None)
+            if c and c[0] == chiave:
+                return c[1]
+            with open(percorso, "r", encoding="utf-8") as f:
+                t = f.read().strip()
+            self._ponte_cache = (chiave, t)
+            return t
+        except (OSError, UnicodeDecodeError):
+            self._ponte_cache = None
+            return ""
+
+    def _rete_interna(self, scope) -> bool:
+        """Indirizzo del visitatore in rete interna fidata (loopback o 172.16.0.0/12) e senza X-Forwarded-For: il ponte non ne invia, un proxy esterno si."""
+        return self._fidato(self.ip_reale(scope)) and not self._intest(scope, b"x-forwarded-for")
+
+    def ponte_valido(self, scope) -> bool:
+        """True se la richiesta porta il token del ponte giusto da rete interna. Token sbagliato = errore nel blocco tentativi (stessa chiave dell'indirizzo)."""
+        dato = self._intest(scope, b"x-ponte-token")
+        if not dato:
+            return False
+        ip = self.ip_reale(scope)
+        if self.bloccato(ip):
+            return False
+        atteso = self._token_ponte()
+        if atteso and hmac.compare_digest(dato.encode("utf-8"), atteso.encode("utf-8")):
+            if self._rete_interna(scope):
+                self._errori.pop(ip, None)
+                return True
+            return False
+        self.registra_errore(ip)
+        return False
+
     def e_ingresso_ha(self, scope) -> bool:
         return self._ip(scope) in INGRESS_IPS
 
@@ -272,6 +312,10 @@ class _Mw:
             return await self.app(scope, receive, send)
         acc, path = self.acc, scope.get("path", "/")
         send = _con_intestazioni(send)
+        if self.acc.ponte_valido(scope):    # ponte con Home Assistant: token giusto da rete interna, nessun login
+            if path == "/" or path.startswith("/api/"):
+                _evento(acc, scope, "visita")
+            return await self.app(scope, receive, send)
         if path.startswith("/voce/"):   # risposte a voce per Home Assistant: le protegge il proprio token (opzione voce_token)
             return await self.app(scope, receive, send)
         codice = acc.get_codice()

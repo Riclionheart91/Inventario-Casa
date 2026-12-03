@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Inventario Casa",
+        "description": "Connects the external interface to the Inventario Casa app through Home Assistant. Keep the default host name unless the app has a different internal address.",
+        "data": {
+          "host": "App host name"
+        }
+      }
+    },
+    "error": {
+      "host_non_valido": "Invalid host name."
+    },
+    "abort": {
+      "already_configured": "This integration is already configured."
+    }
+  }
+}

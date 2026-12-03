@@ -1,6 +1,6 @@
 /* Tema chiaro (generato: modificare qui sotto solo con cura). Si applica con html[data-tema=chiaro] oppure, con «Automatico», quando il sistema e in modo chiaro. */
 
-:root[data-tema=chiaro]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;color-scheme:light}
+:root[data-tema=chiaro]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#6c6c70;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
 :root[data-tema=chiaro],:root[data-tema=chiaro] body{background:var(--bg);color:var(--tx)}
 :root[data-tema=chiaro] .top,:root[data-tema=chiaro] nav,:root[data-tema=chiaro] .sc-bar,:root[data-tema=chiaro] .sc-foot{border-color:var(--sep)}
 :root[data-tema=chiaro] details.g,:root[data-tema=chiaro] .item,:root[data-tema=chiaro] .sp-row,:root[data-tema=chiaro] .sc-giac{border-color:var(--sep)}
@@ -18,7 +18,6 @@
 :root[data-tema=chiaro] nav button{color:var(--mut)}:root[data-tema=chiaro] nav button[aria-current=page]{color:var(--acc)}
 :root[data-tema=chiaro] .offbar{background:rgba(255,255,255,.96);box-shadow:0 4px 18px rgba(0,0,0,.12)}
 :root[data-tema=chiaro] #scheda,:root[data-tema=chiaro] #offscheda{background:var(--bg);box-shadow:0 0 0 100vmax rgba(0,0,0,.3)}
-:root[data-tema=chiaro] #scheda::before,:root[data-tema=chiaro] #offscheda::before{background:#c7c7cc}
 :root[data-tema=chiaro] #az span.vuota{color:#b4b4b9}:root[data-tema=chiaro] #az-bolla{background:rgba(255,255,255,.97);color:var(--tx);box-shadow:0 2px 14px rgba(0,0,0,.25)}
 :root[data-tema=chiaro] input[type=checkbox]{border-color:#aeaeb2}
 :root[data-tema=chiaro] input[type=checkbox]:checked{border-color:var(--acc)}
@@ -68,7 +67,7 @@
 
 @media (prefers-color-scheme: light){
 
-:root[data-tema=auto]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;color-scheme:light}
+:root[data-tema=auto]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#6c6c70;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
 :root[data-tema=auto],:root[data-tema=auto] body{background:var(--bg);color:var(--tx)}
 :root[data-tema=auto] .top,:root[data-tema=auto] nav,:root[data-tema=auto] .sc-bar,:root[data-tema=auto] .sc-foot{border-color:var(--sep)}
 :root[data-tema=auto] details.g,:root[data-tema=auto] .item,:root[data-tema=auto] .sp-row,:root[data-tema=auto] .sc-giac{border-color:var(--sep)}
@@ -86,7 +85,6 @@
 :root[data-tema=auto] nav button{color:var(--mut)}:root[data-tema=auto] nav button[aria-current=page]{color:var(--acc)}
 :root[data-tema=auto] .offbar{background:rgba(255,255,255,.96);box-shadow:0 4px 18px rgba(0,0,0,.12)}
 :root[data-tema=auto] #scheda,:root[data-tema=auto] #offscheda{background:var(--bg);box-shadow:0 0 0 100vmax rgba(0,0,0,.3)}
-:root[data-tema=auto] #scheda::before,:root[data-tema=auto] #offscheda::before{background:#c7c7cc}
 :root[data-tema=auto] #az span.vuota{color:#b4b4b9}:root[data-tema=auto] #az-bolla{background:rgba(255,255,255,.97);color:var(--tx);box-shadow:0 2px 14px rgba(0,0,0,.25)}
 :root[data-tema=auto] input[type=checkbox]{border-color:#aeaeb2}
 :root[data-tema=auto] input[type=checkbox]:checked{border-color:var(--acc)}

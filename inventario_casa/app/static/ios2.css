@@ -21,14 +21,14 @@ h3.sez,.sez{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--mut)
 .offcard{padding:12px 14px}
 .offrow .th{border-radius:10px;overflow:hidden;background:var(--s3)}
 .offrow .th img{width:100%;height:100%;object-fit:cover}
-.offbar{flex-wrap:nowrap;gap:6px;padding:8px;border-radius:16px;background:rgba(28,28,30,.98);bottom:8px}
+.offbar{flex-wrap:nowrap;gap:6px;padding:8px;border-radius:16px;background:var(--s1);bottom:8px}
 .offbar .btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13px;line-height:1.15;text-align:center}
 .offbar .btn:disabled{opacity:.35}
 .offlist+.note,.offlist~.note{margin-top:8px}
 .badge{font-size:12px}
 .offbadges .badge{background:var(--s3)}
-.offbadges .badge.okb{color:var(--ok);background:rgba(48,209,88,.14);border:0}
-.offbadges .badge.missb{color:var(--warn);background:rgba(255,159,10,.14);border:0}
+.offbadges .badge.okb{color:var(--ok);background:rgba(52,199,89,.14);border:0}
+.offbadges .badge.missb{color:var(--warn);background:rgba(255,215,0,.14);border:0}
 
 /* foglio di invio */
 .offhead .th:empty{display:none}
@@ -137,9 +137,9 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 
 /* barra delle sezioni flottante su telefono, come iPhone (capsula traslucida staccata dai bordi) */
 @media (max-width:743px),(max-height:599px){
-  nav{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:15;padding:5px;border-radius:32px;border:.5px solid rgba(255,255,255,.14);background:rgba(44,44,46,.66);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:0 10px 32px rgba(0,0,0,.5),inset 0 .5px 0 rgba(255,255,255,.12)}
+  nav{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:15;padding:5px;border-radius:32px;border:.5px solid var(--bd);background:rgba(20,28,46,.86);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:none}
   nav button{min-height:52px;border-radius:26px}
-  nav button[aria-current=page]{background:rgba(255,255,255,.13)}
+  nav button[aria-current=page]{background:var(--s3)}
   main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   #undo{bottom:calc(92px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -164,14 +164,14 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 /* Impostazioni come su iPhone */
 .imp-list{display:flex;flex-direction:column;gap:20px}
 .imp-stato{border-radius:12px;padding:12px 14px;background:var(--s1);border-left:4px solid var(--ok)}
-.imp-stato.att{border-left-color:var(--warn);background:rgba(255,159,10,.12)}
+.imp-stato.att{border-left-color:var(--warn);background:rgba(255,215,0,.12)}
 .imp-stato b{display:block;font-size:15px}.imp-stato .m{margin-top:2px}
 .imp-grp{background:var(--s1);border-radius:12px;overflow:hidden}
 .imp-row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px 8px 14px;background:transparent;border:0;color:var(--tx);text-align:left;font-size:15px;position:relative;cursor:pointer}
 .imp-row+.imp-row::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--sep)}
 .imp-row:active{background:var(--s3)}
 .imp-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
-.imp-t{flex:1;min-width:0}.imp-s{color:var(--mut);font-size:14px;white-space:nowrap}.imp-ch{color:#636366;font-size:22px;line-height:1}
+.imp-t{flex:1;min-width:0}.imp-s{color:var(--mut);font-size:14px;white-space:nowrap}.imp-ch{color:var(--mut);font-size:22px;line-height:1}
 .imp-det{display:none}
 .imp-split.dettaglio .imp-det{display:block}.imp-split.dettaglio .imp-list{display:none}
 .imp-back{background:none;border:0;color:var(--acc);font-size:16px;padding:2px 0 12px;cursor:pointer;display:block}
@@ -198,7 +198,7 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 .imp-in[type=time]{width:110px}
 .ios-sw{position:relative;display:inline-block;width:51px;height:31px;flex:none}
 .ios-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
-.ios-sw-k{position:absolute;inset:0;border-radius:16px;background:#39393d;transition:background .2s}
+.ios-sw-k{position:absolute;inset:0;border-radius:16px;background:var(--sel);transition:background .2s}
 .ios-sw-k::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.35);transition:transform .2s}
 .ios-sw input:checked+.ios-sw-k{background:var(--ok)}.ios-sw input:checked+.ios-sw-k::after{transform:translateX(20px)}
 .ios-sw input:focus-visible+.ios-sw-k{outline:2px solid var(--acc);outline-offset:2px}
@@ -225,7 +225,7 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 .cod-voce{display:flex;flex-direction:column;gap:6px}
 .cod-num{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.5px}
 .cod-coll{display:flex;flex-direction:column;gap:8px;margin-top:4px}
-.btn.danger{color:#ff453a}
+.btn.danger{color:var(--bad)}
 .sc-tit .mio-cod{margin-top:8px}
 .etic-img{image-rendering:pixelated}
 #etichetta .sc-foot{flex-wrap:wrap}#etichetta .sc-foot .etic-stampa{flex-basis:100%}
@@ -274,3 +274,37 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 .ct-mod{min-width:0}
 .ct-in{width:56px;height:40px}
 #ctrl-list{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+
+/* ---------- Layout e uso senza rete (0.37) ---------- */
+/* fogli dal basso: i menu hanno la maniglia e non superano lo schermo; il contenuto scorre dentro */
+#pick .pk,#coda-foglio .pk{position:relative;padding-top:26px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:var(--s1);border-top:1px solid var(--bd);will-change:transform}
+#pick .pk .btn{min-height:48px}
+.pk p.note{margin:0}
+
+/* banner «Senza rete» sotto l'intestazione: sempre visibile, anche scorrendo */
+.rete{display:flex;align-items:center;gap:10px;padding:6px 16px;min-height:44px;background:var(--s3);border-bottom:1px solid var(--warn);color:var(--tx);font-size:14px;font-weight:600}
+.rete[hidden]{display:none}
+.rete svg{flex:none;color:var(--warn)}
+.rete-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.rete-b{flex:none;min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);font-weight:600;cursor:pointer}
+.rete-b:focus-visible,.fab:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+
+/* azioni in attesa */
+.coda-riga{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:.5px solid var(--sep)}
+.coda-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.coda-t b{font-weight:600;font-size:15px;overflow-wrap:anywhere}.coda-t span{font-size:13px;color:var(--tx2)}
+.coda-x{flex:none;min-width:44px;width:auto;padding:0 14px;text-align:center!important;justify-content:center}
+.coda-lista{display:flex;flex-direction:column}
+
+/* pulsante + (solo telefono, solo dove serve: Stock, Prodotti, Controllo) */
+.fab{display:none}
+@media (max-width:743px),(max-height:599px){
+  .fab:not([hidden]){display:flex;position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:16;width:56px;height:56px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:var(--acc);color:var(--fab-tx);align-items:center;justify-content:center;cursor:pointer;box-shadow:none;transition:transform .15s}
+  .fab:active{transform:scale(.92)}
+  #app.conaz .fab{right:34px}
+  body.con-fab #undo{right:84px}
+  body.con-fab #toast{max-width:calc(100vw - 160px)}
+}
+@media (prefers-reduced-motion:reduce){.fab{transition:none}}
+/* i nomi dei prodotti in tinta piena anche nei gruppi «sub» (prima ereditavano il grigio del titolo del gruppo) */
+.item .n b{color:var(--tx)}

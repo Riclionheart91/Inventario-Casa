@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Inventario Casa",
+        "description": "Collega l'interfaccia esterna all'app Inventario Casa tramite Home Assistant. Lascia il nome host predefinito, salvo che l'app abbia un altro indirizzo interno.",
+        "data": {
+          "host": "Nome host dell'app"
+        }
+      }
+    },
+    "error": {
+      "host_non_valido": "Nome host non valido."
+    },
+    "abort": {
+      "already_configured": "Questa integrazione è già configurata."
+    }
+  }
+}

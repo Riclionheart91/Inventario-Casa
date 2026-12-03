@@ -6,6 +6,7 @@ on:
     paths:
       - "inventario_casa/**"
       - "stampa_etichette/**"
+      - "ponte_ha/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -29,6 +30,12 @@ jobs:
             arch: aarch64
             platform: linux/arm64
           - addon: stampa_etichette
+            arch: amd64
+            platform: linux/amd64
+          - addon: ponte_ha
+            arch: aarch64
+            platform: linux/arm64
+          - addon: ponte_ha
             arch: amd64
             platform: linux/amd64
     steps:

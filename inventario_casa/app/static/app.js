@@ -62,6 +62,7 @@
     if (path === 'api/categorie') return [{ categoria: 'Dispensa', sottocategorie: ['Pasta e Riso', 'Bevande', 'Snack e Dolci'] }, { categoria: 'Frigorifero', sottocategorie: ['Latticini'] }, { categoria: 'Cantina', sottocategorie: ['Bevande'] }];
     if (method === 'PATCH') return { ok: true, movimenti_aggiornati: 3 };
     if (method === 'POST' && path === 'api/tipi/scorta') return { ok: true, tipo: body.tipo, scorta_minima: body.scorta };
+    if (path === 'api/movimento' && body && body.quantita === 77) { var eh = new Error('Quantità non valida (prova)'); eh.http = 400; throw eh; }   // solo prova: un errore HTTP
     if (path === 'api/movimento') return { ok: true, nuovo: !!(body && body.foto) };
     if (path === 'api/arricchimento') return { ultimo: '2026-10-30', in_corso: false, attivo: false, sola_lettura: false, rapporto: { cercati: 12, completati: 7, non_trovati: 5, campi_scritti: 21, tradotti: 4, traduzioni_fallite: 0 } };
     if (path === 'api/revisione') return { ultima: '2026-04-30', aperte: 3, in_corso: false, dovuta: true, riepilogo: '5 voci: 2 con correzione proposta, 3 solo da leggere', sola_lettura: false };
@@ -123,16 +124,48 @@
      una funzione con la stessa firma di fetch(url, opzioni) che restituisce una Response, e le chiamate passano da Home Assistant. */
   function rete(url, opt) { return (window.INV_RETE || window.fetch.bind(window))(url, opt); }
   window.INV_FETCH = rete;
-  function api(method, path, body, raw, form) {
+  function chiama(method, path, body, raw, form) {   // una richiesta vera, senza coda
     if (MOCK && method !== 'GET') (window.__log = window.__log || []).push([method, path, body]);
-    if (MOCK) return new Promise(function (res, rej) { setTimeout(function () { try { res(mockApi(method, path, raw ? null : body)); } catch (e) { rej(e); } }, 120); });
+    if (MOCK) return new Promise(function (res, rej) { setTimeout(function () {
+      if (navigator.onLine === false) { rej(new TypeError('Failed to fetch')); return; }   // prova senza backend: finta assenza di rete
+      try { res(mockApi(method, path, raw ? null : body)); } catch (e) { rej(e); } }, 120); });
     var opt = { method: method, headers: {} };
     if (form) opt.body = form;
     if (raw) { opt.body = raw; opt.headers['Content-Type'] = raw.type || 'application/octet-stream'; }
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
     return rete('./' + path, opt).then(function (r) {
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(errTesto(j, r.status)); });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { var e = new Error(errTesto(j, r.status)); e.http = r.status; throw e; });
       return r.json();
+    });
+  }
+  /* Coda delle scritture senza rete (offline.js). Solo i percorsi dell'elenco chiaro; tutto il resto resta online. */
+  var OFF = window.InvOffline, CODA = null;
+  if (OFF) CODA = OFF.creaCoda({
+    storage: (function () { try { return window.localStorage; } catch (e) { return null; } })(),
+    online: function () { return navigator.onLine; },
+    invia: function (it) { return chiama(it.method, it.path, it.body); },
+    inviata: function () { /* il riepilogo lo da inviatiTutti() */ },
+    scartata: function (it, err) { try { ritiraDalVisto(it); } catch (e) { /* ok */ } toast('Azione in coda non riuscita e tolta: ' + it.label + ' — ' + (err && err.message ? err.message : 'errore') + '.', true); },
+    cambio: function () { try { reteAggiorna(); } catch (e) { /* ok */ } }
+  });
+  function api(method, path, body, raw, form) {
+    var scrive = method !== 'GET' && method !== 'HEAD';
+    if (scrive && CODA && !raw && !form && CODA.scrivibile(method, path)) {
+      var accoda = function () {
+        var it; try { it = CODA.aggiungi(method, path, body); } catch (e) { return Promise.reject(e); }
+        reteProva(1500); return Promise.resolve({ ok: true, in_coda: true, id: it.id });
+      };
+      if (CODA.conta() > 0 || navigator.onLine === false) {   // dietro altre azioni in attesa o senza rete: in coda (si mantiene l'ordine)
+        var a = accoda(); if (navigator.onLine !== false) reteProva(300); return a;
+      }
+      return chiama(method, path, body, raw, form).then(function (r) { CODA.segnalaRete(true); return r; }, function (e) {
+        if (CODA.eRete(e)) { CODA.segnalaRete(false); return accoda(); }
+        throw e;
+      });
+    }
+    return chiama(method, path, body, raw, form).then(function (r) { if (CODA && CODA.senzaRete()) CODA.segnalaRete(true); return r; }, function (e) {
+      if (CODA && CODA.eRete(e)) { CODA.segnalaRete(false); var x = new Error('Serve la rete.'); x.rete = true; throw x; }
+      throw e;
     });
   }
 
@@ -508,7 +541,7 @@
     if (tab === 'bozze') { loadScad(); loadBozze(); loadAppr(); loadOffConf(); }
     if (tab === 'off') loadOff();
     if (tab === 'mov') $('bc').focus();
-    setStk();
+    setStk(); fabAggiorna();
   }
 
   /* ---------- form +/- ---------- */
@@ -695,6 +728,7 @@
     var btn = $('save'); btn.disabled = true;
     var go = st.known === null ? lookup() : Promise.resolve();
     go.then(function () {
+      if (CODA && CODA.senzaRete() && st.known !== true) { toast('Senza rete: il movimento si può fare solo per un prodotto già noto.', true); throw new Error('stop'); }
       if (st.known === false && !st.fotoBlob && !st.fotoDb) { toast('Per un codice nuovo serve la foto del fronte.', true); throw new Error('stop'); }
       if (st.known === false && !st.fotoBlob && st.fotoDb) return api('POST', 'api/foto_url', { barcode: bc, url: st.fotoDb }).then(function () { return 'AI'; });
       return st.known === false ? api('POST', 'api/foto', undefined, undefined, (function () { var fd = new FormData(); fd.append('barcode', bc); fd.append('file', st.fotoBlob, 'foto.jpg'); if (st.fotoRetro) fd.append('retro', st.fotoRetro, 'retro.jpg'); return fd; })()).then(function (r) { return String(r.url || 'AI'); }) : '';
@@ -710,7 +744,7 @@
         if (st.tipo === 'Cambia categoria') { body.categoria_new = $('catnew').value; if (!body.categoria_new) { toast('Scegli la nuova categoria.', true); throw new Error('stop'); } }
       }
       return api('POST', 'api/movimento', body);
-    }).then(function () { toast('Movimento salvato.'); resetForm(); })
+    }).then(function (r) { toast(r && r.in_coda ? MSG_CODA : 'Movimento salvato.'); vibra('ok'); resetForm(); })
       .catch(function (e) { if (e.message !== 'stop') toast('Non salvato: ' + e.message, true); })
       .then(function () { btn.disabled = false; });
   }
@@ -1115,12 +1149,12 @@
     };
   })();
   function loadStock() {
-    if (!st.stock || !st.stock.length) { try { st.stock = JSON.parse(localStorage.getItem('stockCache') || 'null') || []; } catch (e) { st.stock = []; } if (st.stock.length) renderStock(); }   // subito la copia salvata
+    if (!st.stock || !st.stock.length) { try { st.stock = conCoda(JSON.parse(localStorage.getItem('stockCache') || 'null') || []); } catch (e) { st.stock = []; } if (st.stock.length) renderStock(); }   // subito la copia salvata
     api('GET', 'api/stock').then(function (r) {
-      r = r || []; var nuovo = JSON.stringify(r), vecchio = JSON.stringify(st.stock || []);
+      r = r || []; var grezzo = JSON.stringify(r); r = conCoda(r); var nuovo = JSON.stringify(r), vecchio = JSON.stringify(st.stock || []);
       st.stock = r; $('sub').textContent = r.length + ' prodotti';
       if (nuovo !== vecchio || !$('stock').children.length) renderStock();   // non ridisegna se non e cambiato nulla
-      try { localStorage.setItem('stockCache', nuovo); } catch (e) { /* spazio pieno: pazienza */ }
+      try { localStorage.setItem('stockCache', grezzo); } catch (e) { /* spazio pieno: pazienza */ }
     }).catch(function (e) { toast('Stock non caricato: ' + e.message, true); });
   }
   function buildChips() {
@@ -1201,14 +1235,16 @@
   function ctrlStato() {
     var n = 0, k; for (k in ctrl.pend) if (ctrl.pend[k].d || ctrl.pend[k].invio) n++;
     var e = $('ctrl-stato'); if (!e) return; e.textContent = '';
-    e.appendChild(document.createTextNode(n ? 'Salvo ' + n + (n === 1 ? ' modifica…' : ' modifiche…') : (ctrl.salvato ? '✓ Tutto salvato' : '')));
+    var q = CODA ? CODA.conta() : 0, base = n ? 'Salvo ' + n + (n === 1 ? ' modifica…' : ' modifiche…') : (ctrl.salvato ? (q ? '✓ Salvato sul telefono' : '✓ Tutto salvato') : '');
+    if (q) base += (base ? ' · ' : '') + q + (q === 1 ? ' azione in coda: parte da sola col ritorno della rete.' : ' azioni in coda: partono da sole col ritorno della rete.');
+    e.appendChild(document.createTextNode(base));
     if (ctrlNonInviate()) { var b = el('button', 'chip ct-ann', 'Annulla'); b.type = 'button'; b.addEventListener('click', ctrlAnnulla); e.appendChild(b); }   // visibile solo finche la modifica non e partita
   }
   function ctrlAnnulla() {   // toglie le modifiche non ancora inviate (quelle dentro i 1,2 secondi): i numeri tornano come prima
     var k, rit = [];
     for (k in ctrl.pend) { var p = ctrl.pend[k]; if (!p.d) continue; clearTimeout(p.t); p.d = 0; rit.push(p.r); if (!p.invio) delete ctrl.pend[k]; }
     ctrl.salvato = !Object.keys(ctrl.pend).length; rit.forEach(ctrlAgg); ctrlStato();
-    if (rit.length) toast('Modifica annullata.');
+    if (rit.length) { vibra('tic'); toast('Modifica annullata.'); }
   }
   function ctrlGrp(r) { return (r.categoria || 'Altro') + ' › ' + (r.sotto || 'Altro'); }
   function ctrlGruppo(g) {   // titolo della sottocategoria: quanti prodotti e quanti pezzi in totale (si aggiorna ai tocchi)
@@ -1234,7 +1270,7 @@
     clearTimeout(p.t); if (p.invio) return p.prom; if (!p.d) { delete ctrl.pend[k]; return Promise.resolve(); }
     var d = p.d, r = p.r; p.d = 0; p.invio = true; ctrlStato();
     p.prom = api('POST', 'api/movimento', { barcode: String(r.barcode), tipo: d > 0 ? 'Carico' : 'Scarico', location: r.luogo || 'Casa', quantita: Math.abs(d), categoria: r.categoria || '', prodotto: r.nome || '' })
-      .then(function () { p.r.qta = Math.round(((p.r.qta || 0) + d) * 100) / 100; st.prod = null; try { localStorage.removeItem('prodCache'); localStorage.removeItem('stockCache'); } catch (e) { /* ok */ } })
+      .then(function () { vibra('ok'); p.r.qta = Math.round(((p.r.qta || 0) + d) * 100) / 100; st.prod = null; try { localStorage.removeItem('prodCache'); localStorage.removeItem('stockCache'); } catch (e) { /* ok */ } })
       .catch(function (e) { p.d = Math.round((p.d + d) * 100) / 100; toast('Non salvato (' + (r.nome || '') + '): ' + e.message, true); })
       .then(function () {
         p.invio = false; if (!p.d) delete ctrl.pend[k]; else p.t = setTimeout(function () { ctrlScrivi(k); }, CTRL_ATTESA);
@@ -1255,12 +1291,12 @@
   }
   function loadCtrl() {
     ctrlChips();
-    if (!st.stock || !st.stock.length) { try { st.stock = JSON.parse(localStorage.getItem('stockCache') || 'null') || []; } catch (e) { st.stock = []; } }
+    if (!st.stock || !st.stock.length) { try { st.stock = conCoda(JSON.parse(localStorage.getItem('stockCache') || 'null') || []); } catch (e) { st.stock = []; } }
     if (st.stock.length) renderCtrl();
     ctrlSalvaTutto().then(function () { return api('GET', 'api/stock'); }).then(function (r) {
-      r = r || []; var nuovo = JSON.stringify(r), vecchio = JSON.stringify(st.stock || []); st.stock = r; $('sub').textContent = r.length + ' righe';
+      r = r || []; var grezzo = JSON.stringify(r); r = conCoda(r); var nuovo = JSON.stringify(r), vecchio = JSON.stringify(st.stock || []); st.stock = r; $('sub').textContent = r.length + ' righe';
       if (nuovo !== vecchio || !$('ctrl-list').children.length) renderCtrl();
-      try { localStorage.setItem('stockCache', nuovo); } catch (e) { /* spazio pieno */ }
+      try { localStorage.setItem('stockCache', grezzo); } catch (e) { /* spazio pieno */ }
     }).catch(function (e) { toast('Elenco non caricato: ' + e.message, true); });
   }
   function ctrlQtaManuale(r, q, u) {   // tocco sul numero: si scrive il conteggio vero, l'app calcola la differenza
@@ -1598,7 +1634,7 @@
     var b = el('button', '', 'Annulla'); b.type = 'button'; box.appendChild(b); box.hidden = false;
     undoFn = fn;
     undoT = setTimeout(function () { box.hidden = true; var f = undoFn; undoFn = null; if (f) f(); }, 5000);
-    b.addEventListener('click', function () { clearTimeout(undoT); undoFn = null; box.hidden = true; toast('Annullato.'); });
+    b.addEventListener('click', function () { clearTimeout(undoT); undoFn = null; box.hidden = true; vibra('tic'); toast('Annullato.'); });
   }
 
 
@@ -1615,7 +1651,10 @@
   }
   function scriviMov(tipo, r) {   // Carico/Scarico di 1 sulla riga di stock r {barcode, luogo, categoria, nome}
     return api('POST', 'api/movimento', { barcode: String(r.barcode), tipo: tipo, location: r.luogo || 'Casa', quantita: 1, categoria: r.categoria || '', prodotto: r.nome || '' })
-      .then(function () { azzeraCache(); toast((tipo === 'Carico' ? 'Caricato 1' : 'Scaricato 1') + (r.nome ? ' · ' + r.nome : '') + '.'); if (st.tab === 'stock') loadStock(); else if (st.tab === 'prod') loadProd(); })
+      .then(function (esito) {
+        vibra('ok');
+        if (esito && esito.in_coda) { toast(MSG_CODA); return; }
+        azzeraCache(); toast((tipo === 'Carico' ? 'Caricato 1' : 'Scaricato 1') + (r.nome ? ' · ' + r.nome : '') + '.'); if (st.tab === 'stock') loadStock(); else if (st.tab === 'prod') loadProd(); })
       .catch(function (e) { toast('Non riuscito: ' + e.message, true); });
   }
   function movRapidoStock(tipo, r) {   // riga di stock nota: 5 secondi per annullare, poi scrive
@@ -1718,7 +1757,8 @@
         ok.disabled = st.ro || !v.barcode;
         ok.addEventListener('click', function () {
           ok.disabled = true;
-          api('POST', 'api/movimento', { barcode: String(v.barcode), tipo: 'Carico', location: 'Casa', quantita: 1, prodotto: v.prodotto || '' }).then(function () {
+          api('POST', 'api/movimento', { barcode: String(v.barcode), tipo: 'Carico', location: 'Casa', quantita: 1, prodotto: v.prodotto || '' }).then(function (esito) {
+            vibra('ok'); if (esito && esito.in_coda) { toast(MSG_CODA); return; }
             var k = carrello(); delete k[v.tipo]; salvaCarrello(k); azzeraCache(); toast('Caricato 1 a Casa.'); loadSpesa();
           }).catch(function (e) { ok.disabled = false; toast('Non riuscito: ' + e.message, true); });
         });
@@ -2207,6 +2247,116 @@
     t.addEventListener('mousedown', function () { if (Date.now() - ultimoTouch > 800) parti(); }); t.addEventListener('mouseup', via); t.addEventListener('mouseleave', via);
   }
 
+  /* ---------- uso senza rete: banner, azioni in attesa, vibrazione ---------- */
+  var MSG_CODA = 'Senza rete: azione in coda, parte da sola al ritorno della connessione.';
+  function vibra(tipo) { try { if (window.haptic) window.haptic(tipo || 'tic'); else if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* mai bloccante */ } }
+  function arr2(n) { return Math.round(n * 100) / 100; }
+  function conCoda(righe) {   // le azioni ancora in coda non sono sul server: si sommano alle giacenze lette, cosi i numeri restano coerenti
+    if (!CODA || !CODA.conta()) return righe;
+    return (righe || []).map(function (r) { var d = CODA.delta(ctrlK(r)); return d ? Object.assign({}, r, { qta: arr2((r.qta || 0) + d) }) : r; });
+  }
+  function ritiraDalVisto(it) {   // azione scartata dalla coda: i numeri mostrati tornano come sul server
+    var d = CODA.deltaDi(it), k = CODA.chiaveRiga(it.body || {});
+    (st.stock || []).forEach(function (r) { if (ctrlK(r) === k) { r.qta = arr2((r.qta || 0) - d); if (st.tab === 'ctrl') ctrlAgg(r); } });
+    if (st.tab === 'stock') renderStock();
+  }
+  function quando(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function nAzioni(n) { return n + (n === 1 ? ' azione' : ' azioni'); }
+  var reteT = 0;
+  function reteAggiorna() {
+    var b = $('rete'); if (!b || !CODA) return;
+    var n = CODA.conta(), off = CODA.senzaRete();
+    b.hidden = !(off || n > 0); document.body.classList.toggle('con-rete', !b.hidden);
+    $('rete-t').textContent = off ? 'Senza rete' + (n ? ' · ' + nAzioni(n) + ' in coda' : '') : nAzioni(n) + ' in attesa di invio';
+    $('rete-vedi').hidden = !n; $('rete-vedi').textContent = 'Vedi (' + n + ')';
+    $('rete-vedi').setAttribute('aria-label', 'Apri le azioni in attesa: ' + nAzioni(n));
+    ctrlStato(); codaDisegna();
+  }
+  function reteProva(ms) {   // prova a rimandare la coda (o, se manca solo il segnale, a capire se la rete e tornata)
+    if (!CODA) return; clearTimeout(reteT);
+    reteT = setTimeout(function () {
+      if (!CODA.conta()) {
+        if (CODA.senzaRete() && navigator.onLine !== false) chiama('GET', 'api/config').then(function () { CODA.segnalaRete(true); }, function (e) { if (CODA.eRete(e)) CODA.segnalaRete(false); });
+        return;
+      }
+      CODA.parti().then(function (es) {
+        var n = es.inviate.length;
+        if (n) { azzeraCache(); toast(nAzioni(n) + ' in coda inviat' + (n === 1 ? 'a' : 'e') + '.'); vibra('ok'); if (st.tab === 'stock') loadStock(); else if (st.tab === 'prod') loadProd(); }
+        reteAggiorna();
+      }, function () { reteAggiorna(); });
+    }, ms || 0);
+  }
+  var codaApri = null;
+  function codaDisegna() {
+    var bg = $('coda-foglio'); if (!bg) return;
+    var lista = bg.querySelector('.coda-lista'), n = CODA.conta(); lista.textContent = '';
+    if (!n) { lista.appendChild(el('p', 'note', 'Nessuna azione in attesa.')); bg.querySelector('.coda-riprova').hidden = true; return; }
+    bg.querySelector('.coda-riprova').hidden = false;
+    CODA.elenco().forEach(function (it) {
+      var r = el('div', 'coda-riga'), t = el('div', 'coda-t'); t.appendChild(el('b', '', it.label)); t.appendChild(el('span', '', 'Fatta alle ' + quando(it.ts)));
+      var x = el('button', 'btn bad coda-x', 'Scarta'); x.type = 'button'; x.setAttribute('aria-label', 'Scarta: ' + it.label);
+      x.addEventListener('click', function () { if (CODA.scarta(it.id)) { ritiraDalVisto(it); vibra('tic'); toast('Azione scartata.'); reteAggiorna(); } });
+      r.appendChild(t); r.appendChild(x); lista.appendChild(r);
+    });
+  }
+  function apriCoda() {
+    if (!CODA) return; var vecchio = $('coda-foglio'); if (vecchio) vecchio.remove();
+    var bg = el('div', ''); bg.id = 'coda-foglio'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'coda-tit');
+    var box = el('div', 'pk'), h = el('h3', '', 'Azioni in attesa'); h.id = 'coda-tit'; box.appendChild(h);
+    box.appendChild(el('p', 'note', 'Partono da sole, in ordine, quando torna la rete. Se non ti servono più, scartale.'));
+    box.appendChild(el('div', 'coda-lista'));
+    var ri = el('button', 'btn coda-riprova', 'Riprova ora'); ri.type = 'button'; ri.addEventListener('click', function () { reteProva(0); toast('Provo a inviare…'); }); box.appendChild(ri);
+    var x = el('button', 'btn ghost', 'Chiudi'); x.type = 'button'; x.addEventListener('click', function () { bg.remove(); }); box.appendChild(x);
+    bg.addEventListener('click', function (e) { if (e.target === bg) bg.remove(); });
+    bg.appendChild(box); document.body.appendChild(bg); codaDisegna(); x.focus();
+  }
+  function reteInit() {
+    var v = $('rete-vedi'); if (v) v.addEventListener('click', apriCoda);
+    if (!CODA) return;
+    window.addEventListener('online', function () { reteAggiorna(); reteProva(200); });
+    window.addEventListener('offline', function () { reteAggiorna(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && (CODA.conta() || CODA.senzaRete())) reteProva(300); });
+    setInterval(function () { if (CODA.conta() || CODA.senzaRete()) reteProva(0); }, 20000);
+    reteAggiorna(); if (CODA.conta()) reteProva(1500);
+  }
+
+  /* ---------- pulsante + (azioni rapide) ---------- */
+  var FAB_SCHEDE = ['stock', 'prod', 'ctrl'];   // dove serve
+  function fabVoci() {
+    var v = [];
+    v.push({ label: 'Carico / scarico', valore: function () { show('mov'); } });
+    v.push({ label: 'Nuovo prodotto', valore: function () { show('mov'); resetForm(); note($('hint'), 'Prodotto nuovo: scansiona o scrivi il codice, poi aggiungi la foto del fronte.', 'warn'); } });
+    v.push({ label: 'Foto della scadenza', valore: function () { show('mov'); st.tipo = 'Carico'; buildSeg('tipo', TIPI, 'tipo'); renderRiga(); $('scad-file').click(); } });
+    if (st.tab !== 'ctrl') v.push({ label: 'Controllo inventario', valore: function () { show('ctrl'); } });
+    v.push({ label: 'Apri la spesa', valore: function () { show('spesa'); } });
+    return v;
+  }
+  function fabAperto() { return !!document.querySelector('#scheda:not([hidden]),#offscheda,#etichetta,#chat-ai,#pick,#coda-foglio'); }
+  function tastieraAperta() {
+    var a = document.activeElement, t = a && a.tagName;
+    if (t === 'TEXTAREA' || t === 'SELECT' || (t === 'INPUT' && !/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type))) return true;
+    var vv = window.visualViewport; return !!(vv && vv.height < window.innerHeight * 0.78);
+  }
+  function fabAggiorna() {
+    var f = $('fab'); if (!f) return;
+    f.hidden = !(FAB_SCHEDE.indexOf(st.tab) >= 0) || fabAperto() || tastieraAperta();
+    document.body.classList.toggle('con-fab', !f.hidden);
+  }
+  function fabInit() {
+    var f = $('fab'); if (!f) return;
+    f.addEventListener('click', function () {
+      if (st.ro) { /* anche in sola lettura le azioni di navigazione servono */ }
+      vibra('tic');
+      scegli('Cosa vuoi fare?', fabVoci(), function (fn) { fn(); });
+      var p = $('pick'); if (p) p.classList.add('azioni');
+    });
+    ['focusin', 'focusout'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(fabAggiorna, 60); }); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fabAggiorna);
+    new MutationObserver(fabAggiorna).observe(document.body, { childList: true });
+    var sc = $('scheda'); if (sc) new MutationObserver(fabAggiorna).observe(sc, { attributes: true, attributeFilter: ['hidden'] });
+    fabAggiorna();
+  }
+
   /* ---------- avvio ---------- */
   function init() {
     api('GET', 'api/config').then(function (c) { st.ro = !c || c.sola_lettura !== false; st.ai = !!(c && c.ai); st.shortcut = (c && c.shortcut_spesa) || 'Spesa AppSheet'; var ex = document.getElementById('esci'); if (ex) ex.hidden = !(c && c.diretto); }).catch(function () { st.ro = true; });
@@ -2253,7 +2403,7 @@
       resizeImage(f).then(function (b) { st.fotoRetro = b; var p = $('prevr'); p.src = URL.createObjectURL(b); p.hidden = false; aggiornaFotoBtn(); });
     });
     $('q').addEventListener('input', renderStock);
-    show('mov');
+    show('mov'); reteInit(); fabInit();
     (function () {   // collegamento diretto allo scanner: ?scan=1 o #scan, anche dall'indirizzo del pannello di Home Assistant (stessa origine)
       function chiede(w) { try { return /(^|[?&#])scan(=1|=true)?($|&)/.test(w.location.search + w.location.hash) || /scan/.test(w.location.hash); } catch (e) { return false; } }
       if (chiede(window) || chiede(window.parent)) setTimeout(function () { try { startScan(); } catch (e) { /* ok */ } }, 400);

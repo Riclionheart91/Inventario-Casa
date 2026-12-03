@@ -1,5 +1,5 @@
 name: "Inventario Casa"
-version: "0.36.1"
+version: "0.37.0"
 image: "ghcr.io/riclionheart91/{arch}-addon-inventario-casa"
 slug: inventario_casa
 description: "Interfaccia inventario dietro Home Assistant (foglio Google)"
@@ -17,6 +17,8 @@ ports:
 ports_description:
   8099/tcp: "Accesso diretto per la famiglia (richiede shared_code)"
 boot: auto
+map:
+  - share:ro
 options:
   sheet_id: ""
   service_account_json: ""

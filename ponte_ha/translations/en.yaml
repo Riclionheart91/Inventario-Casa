@@ -1,0 +1,4 @@
+configuration:
+  ruota_token:
+    name: "Regenerate the bridge token"
+    description: "On: at next start a new secret token is created (the old one stops working). Turn it off afterwards."

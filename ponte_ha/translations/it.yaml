@@ -1,0 +1,4 @@
+configuration:
+  ruota_token:
+    name: "Rigenera il token del ponte"
+    description: "Acceso: al prossimo avvio crea un nuovo token segreto (il vecchio smette di valere). Spegnilo dopo l'uso."

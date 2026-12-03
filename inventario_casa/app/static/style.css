@@ -138,9 +138,9 @@ nav{position:relative}
 #nav{touch-action:pan-y}
 
 .sp-x{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--bd);background:transparent;color:var(--mut);font-size:14px;cursor:pointer}.sp-ripr{margin-top:12px;width:100%}
-#pick{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-#pick .pk{width:100%;max-width:520px;background:var(--s2);border-top:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-#pick h3{margin:0 0 4px;font-size:15px}#pick .btn{min-height:48px;text-align:left}
+#pick,#coda-foglio{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#pick .pk,#coda-foglio .pk{width:100%;max-width:520px;background:var(--s2);border-top:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#pick h3,#coda-foglio h3{margin:0 0 4px;font-size:16px}#pick .btn,#coda-foglio .btn{min-height:48px;text-align:left}
 
 /* Prodotti: vista unica per tipo */
 details.g summary{display:flex;align-items:baseline;justify-content:space-between;gap:10px}

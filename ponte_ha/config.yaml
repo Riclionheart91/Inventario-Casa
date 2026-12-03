@@ -1,0 +1,21 @@
+name: "Ponte Home Assistant"
+version: "0.1.0"
+image: "ghcr.io/riclionheart91/{arch}-addon-ponte-ha"
+slug: ponte_ha
+description: "Installa l'integrazione che collega l'interfaccia esterna all'app Inventario Casa passando dal login di Home Assistant"
+arch: [amd64, aarch64]
+init: false
+startup: once
+boot: manual
+# Cartelle:
+# - homeassistant_config:rw e il nome corretto per Home Assistant OS recente (2023.11 e successivi): la configurazione di Home Assistant
+#   (dove sta custom_components) NON e piu "config" (che oggi indica la cartella privata dell'app).
+# - Alternativa per versioni vecchie di Home Assistant: sostituire con "config:rw".
+# - share:rw serve a scrivere il token condiviso in /share/inventario_casa/ponte_token (l'app Inventario Casa lo legge in sola lettura).
+map:
+  - homeassistant_config:rw
+  - share:rw
+options:
+  ruota_token: false
+schema:
+  ruota_token: bool

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0B1220">
 <script>(function(){try{var h=document.documentElement,t=localStorage.getItem("tema")||"auto",x=localStorage.getItem("testo")||"normale";h.dataset.tema=t;h.dataset.testo=x;var m=document.querySelector("meta[name=theme-color]");if(m&&(t==="chiaro"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)))m.setAttribute("content","#f2f2f7")}catch(e){}})();</script>
 <title>Inventario</title>
 <link rel="manifest" href="manifest.json">
@@ -11,15 +11,17 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inventario"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.36.1">
-<link rel="stylesheet" href="ios.css?v=0.36.1">
-<link rel="stylesheet" href="ios2.css?v=0.36.1">
-<link rel="stylesheet" href="tema.css?v=0.36.1">
+<link rel="stylesheet" href="style.css?v=0.37.0">
+<link rel="stylesheet" href="ios.css?v=0.37.0">
+<link rel="stylesheet" href="ios2.css?v=0.37.0">
+<link rel="stylesheet" href="tema.css?v=0.37.0">
 </head>
 <body>
 <div id="app">
 <header class="top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
 <div class="grow"><h1 id="title">Movimento +/-</h1><div id="sub" class="sub">Home Assistant · accesso protetto</div></div><button type="button" id="imp-btn" aria-label="Impostazioni" style="background:none;border:0;color:inherit;font-size:20px;padding:8px;cursor:pointer">⚙</button><a id="esci" href="esci" hidden style="color:inherit;font-size:13px;padding:8px;opacity:.8">Esci</a></header>
+
+<div id="rete" class="rete" role="status" aria-live="polite" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-8.7-4.3M5.5 12.5a10 10 0 0 1 3-1.9M18.5 12.5a10 10 0 0 0-2.2-1.6M9 16.1a5 5 0 0 1 6 0"/><path d="M12 20h.01M3 3l18 18"/></svg><span id="rete-t" class="rete-t"></span><button type="button" id="rete-vedi" class="rete-b" hidden>Vedi</button></div>
 
 <main>
 <div class="large"><h1 id="ltitle" aria-hidden="true"></h1><div class="lsub" id="lsub" aria-hidden="true"></div></div>
@@ -78,6 +80,7 @@
 </main>
 
 <nav id="nav" aria-label="Sezioni"></nav>
+<button type="button" id="fab" class="fab" aria-label="Azioni rapide" aria-haspopup="dialog" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="scheda" role="dialog" aria-modal="true" aria-labelledby="sc-nome" hidden>
 <div class="sc-bar"><button type="button" id="sc-close" class="sq" aria-label="Chiudi la scheda">←</button><b>Scheda prodotto</b></div>
 <div id="sc-body" class="sc-body"></div>
@@ -85,10 +88,12 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="undo" role="status" hidden></div>
 </div>
-<script src="app.js?v=0.36.1"></script>
-<script src="ios.js?v=0.36.1"></script>
-<script src="imp_sic.js?v=0.36.1"></script>
-<script src="imp_cop.js?v=0.36.1"></script>
-<script src="imp_cod.js?v=0.36.1"></script>
+<script src="offline.js?v=0.37.0"></script>
+<script src="app.js?v=0.37.0"></script>
+<script src="ios.js?v=0.37.0"></script>
+<script src="fogli.js?v=0.37.0"></script>
+<script src="imp_sic.js?v=0.37.0"></script>
+<script src="imp_cop.js?v=0.37.0"></script>
+<script src="imp_cod.js?v=0.37.0"></script>
 </body>
 </html>

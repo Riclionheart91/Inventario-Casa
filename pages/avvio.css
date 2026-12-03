@@ -1,0 +1,12 @@
+/* Schermata di avvio della versione su GitHub Pages. Usa le variabili di tema.css / style.css (--bg, --s1, --tx, --mut, --acc, --bd, --bad). */
+#inv-avvio{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#14181b);color:var(--tx,#e8ecef);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#inv-avvio[hidden]{display:none}
+#inv-avvio .av-card{width:100%;max-width:420px;padding:24px 20px;border:1px solid var(--bd,#2c353c);border-radius:16px;background:var(--s1,#1a1f23)}
+#inv-avvio h1{margin:0 0 6px;font-size:22px;font-weight:700}
+#inv-avvio p{margin:0 0 14px;color:var(--mut,#9aa5ae)}
+#inv-avvio .av-err{color:var(--bad,#f08a8a)}
+#inv-avvio label{display:block;margin:0 0 6px;font-size:14px;color:var(--mut,#9aa5ae)}
+#inv-avvio input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--bd,#2c353c);border-radius:10px;background:var(--s2,#1d2327);color:var(--tx,#e8ecef);font:inherit}
+#inv-avvio .av-btn{display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--acc,#4fb3e8);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#inv-avvio .av-btn.av-sec{background:none;border:1px solid var(--bd,#2c353c);color:var(--tx,#e8ecef);font-weight:400}
+#inv-avvio .av-note{margin-top:14px;font-size:13px;color:var(--mut,#9aa5ae)}
