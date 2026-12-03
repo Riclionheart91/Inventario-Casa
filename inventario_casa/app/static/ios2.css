@@ -153,7 +153,7 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 :root{--si:env(safe-area-inset-top)}
 :root.framed{--si:0px}
 @media (max-width:743px),(max-height:599px){
-  .top{min-height:0;height:calc(34px + var(--si));padding:var(--si) 12px 0;box-sizing:border-box;align-items:center}
+  .top{min-height:0;min-height:calc(34px + var(--si));padding:var(--si) 12px 0;box-sizing:border-box;align-items:center}
   .top #imp-btn{padding:4px 8px!important;font-size:19px!important;line-height:1}
   .top h1{font-size:15px}
 }
@@ -308,3 +308,11 @@ nav button{font-size:9.5px;min-height:44px}nav button svg{width:23px;height:23px
 @media (prefers-reduced-motion:reduce){.fab{transition:none}}
 /* i nomi dei prodotti in tinta piena anche nei gruppi «sub» (prima ereditavano il grigio del titolo del gruppo) */
 .item .n b{color:var(--tx)}
+
+/* iPhone aggiunto alla Home: l'app occupa esattamente lo schermo (niente dipendenza da 100dvh, che in modalità Home
+   e con lo zoom del testo poteva superare l'area visibile e tagliare barra e fondo); la pagina intera non scorre. */
+html{background:var(--bg)}html:not([data-testo=piccolo]):not([data-testo=grande]){-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:743px),(max-height:599px){
+  html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none}
+  #app{position:fixed;inset:0;height:auto;max-width:none;margin:0;width:100%}
+}

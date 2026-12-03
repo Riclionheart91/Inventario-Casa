@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.37.1
+- **iPhone aggiunto alla Home:** la pagina ora si adatta alla larghezza e all'altezza dello schermo e non esce più a destra o in alto (pulsanti «×» e barra in basso tagliati, titolo coperto). Causa: la dimensione «testo grande/piccolo» ingrandiva l'intera pagina; su iPhone e iPad ora ingrandisce solo il testo. L'app occupa esattamente lo schermo e la pagina intera non scorre più.
+
 ## 0.37.0
 - **Tema scuro nuovo** (segue il telefono): fondo blu notte, schede e campi più leggibili, colori di stato verde/giallo/rosso; il tema chiaro non cambia. L'accento resta rosso.
 - **Pulsante «+» tondo** (solo telefono, in Stock, Prodotti e Controllo): apre un foglio con Carico/scarico, Nuovo prodotto, Foto della scadenza, Controllo inventario e Spesa.

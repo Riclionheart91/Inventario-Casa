@@ -135,5 +135,13 @@
 }
 
 /* Dimensione del testo: scala tutta la pagina (come lo zoom del browser) */
-html[data-testo=piccolo]{zoom:.92}
-html[data-testo=grande]{zoom:1.14}
+/* Su iPhone/iPad lo zoom dell'intera pagina la rendeva piu larga dello schermo (taglio a destra e in alto):
+   li si ingrandisce solo il testo. Altrove resta lo zoom della pagina. */
+@supports not (-webkit-touch-callout:none){
+  html[data-testo=piccolo]{zoom:.92}
+  html[data-testo=grande]{zoom:1.14}
+}
+@supports (-webkit-touch-callout:none){
+  html[data-testo=piccolo]{-webkit-text-size-adjust:92%}
+  html[data-testo=grande]{-webkit-text-size-adjust:114%}
+}
