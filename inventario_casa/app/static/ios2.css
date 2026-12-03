@@ -318,7 +318,7 @@ html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 
 /* barra a capsula come Apple Musica: sempre dentro lo schermo, vicina al bordo basso (poco sopra la linea di Home) */
-:root{--nbot:max(6px,calc(env(safe-area-inset-bottom) - 24px))}
+:root{--nbot:max(2px,calc(env(safe-area-inset-bottom) - 30px))}
 @media (max-width:743px),(max-height:599px){
   nav{left:22px!important;right:22px!important;bottom:var(--nbot)!important;border-radius:32px!important;border-width:.5px!important;padding:5px!important;box-shadow:none!important}
   nav button{min-height:52px;border-radius:26px}

@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.2
+- **Barra in basso ancora più giù:** sull'iPhone con la linea di Home sta a circa 4 pt dal bordo (era 10). Pulsante «+», avvisi e fondo delle liste seguono.
+
 ## 0.38.1
 - **Barra in basso più vicina al bordo:** abbassata di altri 12 pt (sull'iPhone con la linea di Home sta a circa 10 pt dal bordo). Il pulsante «+», gli avvisi e il fondo delle liste si sono abbassati di conseguenza.
 
