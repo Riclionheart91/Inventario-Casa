@@ -1,0 +1,74 @@
+/* HIG mov: «Movimento +/-» allineato alle linee guida iOS (gruppi, controllo segmentato, stepper, tasti da 44 pt).
+ * Tutti i corpi testo sono in rem (Dynamic Type). Selettori con #v-mov per prevalere su ios.css / ios2.css senza toccarli. */
+#v-mov form{display:flex;flex-direction:column;gap:0}
+#v-mov .field{margin:0 0 24px;gap:6px}
+#v-mov .field[hidden]{display:none}
+#v-mov label,#v-mov .lbl{padding:0 16px;font-size:calc(13/17*1rem);line-height:1.3;color:var(--tx2,var(--mut));letter-spacing:0}
+
+/* Campi: blocco «insetGrouped» con sfondo secondario, angoli 10 pt, altezza minima 44 pt */
+#v-mov input[type=text],#v-mov input[type=date],#v-mov select{box-sizing:border-box;min-height:44px;height:auto;padding:10px 16px;border:0;border-radius:10px;background:var(--s1);color:var(--tx);font-size:max(16px,1rem)!important;line-height:1.3;width:100%;min-width:0}
+#v-mov input[type=date]{padding-block:10px;flex:1 1 auto;display:block;text-align:left}
+#v-mov select{padding-right:12px}
+#v-mov .row{display:flex;align-items:center;gap:8px}
+#v-mov .row>input{flex:1 1 auto}
+#v-mov .note{padding:0 16px;font-size:calc(13/17*1rem);line-height:1.35}
+#v-mov #f>.field:first-child .note{padding:0 16px}
+
+/* Tasti quadrati (scanner, fotocamera): 44x44 pt */
+#v-mov .sq{width:44px;height:44px;min-width:44px;min-height:44px;flex:none;border:0;border-radius:10px;background:var(--s1);color:var(--acc);padding:0;font-size:calc(20/17*1rem)}
+#v-mov .sq:disabled{opacity:.35}
+#v-mov .sq:active{background:var(--s3)}
+
+/* Tasti secondari e foto: almeno 44 pt, testo che va a capo senza tagli */
+#v-mov .btn{min-height:44px;height:auto;padding:10px 16px;font-size:calc(17/17*1rem);line-height:1.25;text-align:center}
+#v-mov .btn.ghost{background:transparent;color:var(--acc)}
+#v-mov .mio-cod{align-self:flex-start;min-height:44px;margin:0;padding:10px 16px;font-size:calc(15/17*1rem)}
+#v-mov #scanstop{align-self:stretch;background:var(--s1)}
+#v-mov .fotopair{gap:8px;margin-top:8px}
+#v-mov .fotobtn{min-height:44px;background:var(--s1);color:var(--acc);padding:10px 12px;font-size:calc(15/17*1rem)}
+#v-mov .fprev{margin-top:0}
+#v-mov .prop{background:var(--s1);border-radius:10px;margin:0 0 24px}
+#v-mov .prop .btn,#v-mov .prop .alt{min-height:44px}
+#v-mov .prop input[type=text],#v-mov .prop select{min-height:44px;height:auto}
+#v-mov .prop .alt{min-width:44px;padding:10px 12px;font-size:calc(15/17*1rem);color:var(--acc)}
+
+/* Controllo segmentato (Tipo, Posizione): pista grigia, cursore chiaro, voci da 44 pt */
+#v-mov .seg:not(.one){display:flex;flex-wrap:wrap;gap:0;padding:2px;border-radius:9px;background:var(--s3)}
+#v-mov .seg:not(.one) button{position:relative;isolation:isolate;flex:1 1 4.5rem;min-width:0;min-height:44px;height:auto;margin:0;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--tx);font-size:calc(14/17*1rem);font-weight:500;line-height:1.2;overflow-wrap:anywhere;transition:color .2s}
+#v-mov .seg:not(.one) button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background:transparent;transition:background .2s,box-shadow .2s}
+#v-mov .seg:not(.one) button[aria-checked=true]{color:var(--tx);font-weight:600}
+#v-mov .seg:not(.one) button[aria-checked=true]::before{background:var(--sel);box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.08)}
+#v-mov .seg:not(.one) button[aria-checked=false]:active::before{background:rgba(127,127,127,.18)}
+#v-mov .seg button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+/* Elenco di scelta singola (Da dove): righe da 44 pt con segno di spunta */
+#v-mov .seg.one{display:flex;flex-direction:column;gap:0;border-radius:10px;overflow:hidden;background:var(--s1)}
+#v-mov .seg.one button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;height:auto;padding:10px 16px 10px 44px;border:0;border-radius:0;background:var(--s1);color:var(--tx);font-size:calc(17/17*1rem);text-align:left;line-height:1.3}
+#v-mov .seg.one button+button{box-shadow:inset 0 .5px 0 var(--sep,var(--bd))}
+#v-mov .seg.one button[aria-checked=true]{background:var(--s1);color:var(--tx)}
+#v-mov .seg.one button[aria-checked=true]::before{content:"";position:absolute;left:19px;top:50%;width:6px;height:12px;margin-top:-9px;border:solid var(--acc);border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+#v-mov .seg.one button b{flex:none;font-weight:400;color:var(--tx2,var(--mut))}
+#v-mov .seg.one button:active{background:var(--s3)}
+
+/* Quantità: stepper «− valore +» */
+#v-mov .qty{flex-direction:column;align-items:stretch}
+#v-mov .stepper{display:flex;align-items:center;align-self:flex-start;border-radius:10px;background:var(--s1);overflow:hidden}
+#v-mov .stepper .sq{border-radius:0;background:transparent;width:44px;height:44px}
+#v-mov .stepper .sq:active{background:var(--s3)}
+#v-mov .stepper #qv{display:flex;align-items:center;justify-content:center;width:auto;min-width:3.5rem;height:44px;padding:0 8px;font-size:calc(20/17*1rem);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset .5px 0 0 var(--sep,var(--bd)),inset -.5px 0 0 var(--sep,var(--bd))}
+
+/* Azioni: Salva primario a tutta larghezza, Annulla sotto */
+#v-mov .actions{flex-direction:column;gap:8px;margin-top:8px}
+#v-mov .actions .btn{width:100%;flex:none}
+#v-mov .actions .primary{min-height:50px;border-radius:14px;font-size:calc(17/17*1rem);font-weight:600}
+#v-mov .actions .ghost{min-height:44px}
+
+@media (prefers-reduced-motion:reduce){
+  #v-mov *,#v-mov *::before{transition:none!important;animation:none!important}
+}
+@media (prefers-contrast:more){
+  #v-mov input[type=text],#v-mov input[type=date],#v-mov select,#v-mov .stepper,#v-mov .seg.one,#v-mov .fotobtn,#v-mov .sq{box-shadow:inset 0 0 0 1px var(--tx2,var(--mut))}
+  #v-mov .seg:not(.one){box-shadow:inset 0 0 0 1px var(--tx2,var(--mut))}
+  #v-mov .seg:not(.one) button[aria-checked=true]::before{box-shadow:0 0 0 1.5px var(--tx)}
+  #v-mov label,#v-mov .lbl,#v-mov .note{color:var(--tx)}
+}

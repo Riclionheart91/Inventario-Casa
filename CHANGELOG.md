@@ -4,6 +4,14 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.0
+- **Aspetto allineato a iOS** (stesse funzioni e dati di prima):
+  - **Barra in basso con 4 sezioni** (+/-, Stock, Prodotti, Spesa). «Da fare» e «Condividi» si aprono dall'ingranaggio, che ha un **pallino col numero** di cose in attesa, e dalle prime righe delle Impostazioni; nelle schermate secondarie c'è «‹ Indietro».
+  - **Testo di sistema con Dynamic Type:** l'app segue la dimensione del testo scelta nelle impostazioni dell'iPhone (si applica riaprendo l'app). L'impostazione «Dimensione del testo» dell'app è stata tolta.
+  - **Controlli:** selettori segmentati per Tipo e Posizione, quantità con − e +, interruttori, righe a elenco raggruppato, cerchi di spunta nella Spesa, azioni principali a tutta larghezza, fogli con «Fine».
+  - **Accessibilità:** aree di tocco di almeno 44 pt, nomi e ruoli per VoiceOver (anche azioni alternative allo scorrimento), contrasti sopra 4,5:1 in chiaro e scuro (il rosso distintivo è un po' più scuro in chiaro), focus visibile, «Riduci movimento» e «Aumenta contrasto» rispettati.
+  - Schermata di accesso della versione Pages con errori annunciati e pulsanti da 50 pt.
+
 ## 0.37.4
 - **Niente più pagina ingrandita e tagliata a destra su iPhone:** iOS ingrandiva la pagina del 14% quando si toccava un campo con testo piccolo e in modalità Home non tornava indietro. Ora i campi sono a 16 px e l'ingrandimento automatico è bloccato.
 - **Barra delle sezioni a capsula come in Apple Musica:** sempre dentro lo schermo, con un margine ai lati e abbassata, poco sopra la linea di Home (la 0.37.3, a tutta larghezza, è sostituita).

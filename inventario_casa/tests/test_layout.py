@@ -27,14 +27,14 @@ class TPalette(unittest.TestCase):
     def test_accento_resta_rosso_e_niente_arancio(self):
         tutto = "".join(leggi(n) for n in ("ios.css", "ios2.css", "tema.css", "style.css", "app.js", "index.html", "fogli.js", "offline.js"))
         self.assertNotIn("ff7a00", tutto.lower())
-        self.assertIn("--acc:#fa2d48", leggi("ios.css"))
-        self.assertIn("--acc:#e8203d", leggi("tema.css"))
+        self.assertIn("--acc:#fc3350", leggi("ios.css"))
+        self.assertIn("--acc:#cf1a35", leggi("tema.css"))
 
     def test_tema_chiaro_segue_il_telefono(self):
         css = leggi("tema.css")
         self.assertIn("@media (prefers-color-scheme: light)", css)
         self.assertIn(":root[data-tema=auto]{--bg:#f2f2f7", css)        # il chiaro e quello di prima
-        self.assertIn("--tx2:#6c6c70", css)                               # le nuove variabili hanno un valore anche nel chiaro
+        self.assertIn("--tx2:#66666c", css)                               # le nuove variabili hanno un valore anche nel chiaro
 
     def test_testo_attenuato_mai_piu_scuro(self):
         css = leggi("ios.css") + leggi("ios2.css")

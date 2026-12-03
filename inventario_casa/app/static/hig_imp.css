@@ -1,0 +1,147 @@
+/* HIG imp: Impostazioni, Controllo inventario, fogli dal basso, accessibilita trasversale (stile iOS: elenco raggruppato, tocco 44 pt, Dynamic Type) */
+
+/* ---------- Accessibilita trasversale ---------- */
+:where(button,a,summary,select,input,textarea,[role=button],[role=switch],[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.primary:focus-visible,.chip[aria-pressed=true]:focus-visible,.imp-sw:focus-visible,.ct-b:focus-visible{outline-color:var(--tx)}
+#esci:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
+nav button{font-size:calc(10/17*1rem)}
+nav button:focus-visible{outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}
+/* Contrasto alto: grigi piu scuri (chiaro) o piu chiari (scuro), separatori netti, bordi sui riquadri */
+@media (prefers-contrast:more){
+  :root:not([data-tema=chiaro]){--mut:#c9d2e3;--tx2:#e4e9f3;--sep:#7d8cad;--bd:#7d8cad;--acc:#ff5a70}
+  :root[data-tema=chiaro]{--mut:#48484d;--tx2:#38383c;--sep:#7c7c82;--bd:#7c7c82;--acc:#b0102a;--ok:#0f6a2b;--warn:#7a4200}
+  .imp-grp,.imp-stato,.imp-go,.ct-row,.rete,#pick .pk,#coda-foglio .pk{outline:1px solid var(--sep);outline-offset:-1px}
+  .imp-in,.imp-sel,.ct-b,.imp-stb{box-shadow:inset 0 0 0 1px var(--sep)}
+  .imp-sw-k{box-shadow:inset 0 0 0 1px var(--tx2)}
+  nav button{font-weight:600}
+  nav{border-color:var(--tx2)!important}
+}
+@media (prefers-contrast:more) and (prefers-color-scheme:light){
+  :root[data-tema=auto]{--mut:#48484d;--tx2:#38383c;--sep:#7c7c82;--bd:#7c7c82;--acc:#b0102a;--ok:#0f6a2b;--warn:#7a4200}
+}
+
+/* ---------- Impostazioni: elenco raggruppato ---------- */
+.imp-list{gap:0}
+.imp-gt{margin:24px 16px 8px;font-size:calc(13/17*1rem);font-weight:400;color:var(--mut);text-transform:uppercase;letter-spacing:.02em;line-height:1.25}
+.imp-list>.imp-gt:first-of-type{margin-top:20px}
+.imp-grp{border-radius:10px}
+.imp-row{min-height:44px;padding:8px 8px 8px 16px;gap:12px;font-size:1rem;line-height:1.25}
+.imp-row+.imp-row::before{left:58px}
+.imp-t{overflow-wrap:anywhere}
+.imp-s{white-space:normal;text-align:right;max-width:42%;font-size:1rem;color:var(--mut)}
+.imp-ch{flex:none;width:20px;text-align:center;font-size:calc(22/17*1rem);color:var(--mut)}
+.imp-stato{border-radius:10px;padding:12px 16px;margin-top:20px}
+.imp-stato b{font-size:1rem}
+.imp-list>.imp-go{background:var(--s1);color:var(--tx);border-radius:10px;margin:0 0 8px;padding:10px 64px 10px 16px;min-height:44px;gap:0;justify-content:center}
+.imp-list>.imp-go b{font-size:1rem;font-weight:600;color:var(--acc)}
+.imp-list>.imp-go span{font-size:calc(13/17*1rem);opacity:1;color:var(--mut);line-height:1.3}
+.imp-list>.imp-go::after{content:"\203A";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:20px;text-align:center;font-size:calc(22/17*1rem);color:var(--mut)}
+.imp-go .bdg-riga{right:36px}
+.imp-go:active{filter:none;background:var(--s3)}
+.imp-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;margin:-6px 0 4px -8px;padding:0 12px 0 8px;font-size:1rem}
+.imp-back span{overflow-wrap:anywhere;text-align:left}
+.imp-det .imp-gt:first-child{margin-top:4px}
+
+/* righe delle singole impostazioni */
+.imp-form{margin-top:16px;margin-bottom:12px}
+.imp-rowset{min-height:44px;padding:8px 16px;gap:8px 12px;flex-wrap:wrap}
+.imp-rowset+.imp-rowset::before{left:16px}
+.imp-rt{flex:1 1 11em;min-width:0}
+.imp-rn{font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
+.imp-rt .m{font-size:calc(13/17*1rem);line-height:1.3}
+.imp-rowwide .imp-seg{flex:1 1 100%}
+.imp-seg button{min-height:32px;position:relative}
+.imp-seg button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+.imp-rowset .imp-in{height:44px;min-width:0;padding:0 12px;font-size:1rem!important;border:0;color:var(--tx);border-radius:8px!important}
+.imp-rowset .imp-in[type=time]{width:9em;flex:none}
+.imp-rowset input.imp-in[type=text]{width:12em;max-width:100%;flex:1 1 9em;text-align:right}
+.imp-sel{width:auto;min-height:44px;max-width:100%;padding:0 12px;border:0;border-radius:8px;background:var(--s3);color:var(--tx);font-size:1rem!important;flex:0 1 auto}
+.imp-step{display:flex;align-items:center;flex:none}
+.imp-step .imp-in{width:4.2em;text-align:center;-moz-appearance:textfield;appearance:textfield;border-radius:8px!important}
+.imp-step .imp-in::-webkit-inner-spin-button,.imp-step .imp-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.imp-stb{width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:transparent;color:var(--acc);font-size:calc(26/17*1rem);line-height:1;cursor:pointer;padding:0}
+.imp-stb:active{background:var(--s3)}
+.imp-stb:disabled{opacity:.35;cursor:default}
+/* interruttore come su iOS: pista 51 x 31 dentro un pulsante da 64 x 44 */
+.imp-sw{position:relative;flex:none;width:64px;height:44px;padding:0;border:0;background:transparent;cursor:pointer}
+.imp-sw-k{position:absolute;left:50%;top:50%;width:51px;height:31px;margin:-15.5px 0 0 -25.5px;border-radius:16px;background:rgba(120,120,128,.32);transition:background .2s}
+.imp-sw-k::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s}
+.imp-sw[aria-checked=true] .imp-sw-k{background:#34c759}
+.imp-sw[aria-checked=true] .imp-sw-k::after{transform:translateX(20px)}
+.imp-sw:focus-visible{outline:none}
+.imp-sw:focus-visible .imp-sw-k{outline:2px solid var(--acc);outline-offset:2px}
+.imp-set{margin-top:0}
+
+/* ---------- Controllo inventario ---------- */
+/* «‹ Indietro» sta gia nella barra in alto: il vecchio pulsante nella pagina e ridondante (resta per le tecnologie assistive? no: nascosto del tutto) */
+#v-ctrl .ct-back{display:none}
+#ctrl-list{padding-top:4px}
+#v-ctrl .stk{margin:-8px -16px 4px;padding:8px 16px 2px;top:-6px}
+.ct-cat{margin:24px 16px 4px;font-size:calc(20/17*1rem);font-weight:700;line-height:1.2}
+.ct-sub{margin:12px 16px 6px;font-size:calc(13/17*1rem);font-weight:400;color:var(--mut);text-transform:uppercase;letter-spacing:.02em;line-height:1.25}
+.ct-sub .ct-gc,.ct-cat .ct-gc{font-size:calc(13/17*1rem);color:var(--mut)}
+.ct-row{background:var(--s1);border-bottom:0;position:relative;gap:4px;padding:6px 8px 6px 16px;min-height:56px}
+.ct-row+.ct-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.ct-sub+.ct-row{border-radius:10px 10px 0 0}
+.ct-row:has(+ .ct-sub),.ct-row:has(+ .ct-cat),.ct-row:last-child{border-radius:0 0 10px 10px}
+.ct-sub+.ct-row:is(:has(+ .ct-sub),:has(+ .ct-cat),:last-child){border-radius:10px}
+.ct-row.mod{background:color-mix(in srgb,var(--acc) 10%,var(--s1))}
+.ct-n b{font-size:1rem;font-weight:500;line-height:1.25}
+.ct-n span{font-size:calc(13/17*1rem);color:var(--mut)}
+.ct-n .ct-low{color:var(--warn)}
+.ct-n .ct-tipo{color:var(--acc)}
+.ct-mod{font-size:calc(13/17*1rem);color:var(--acc)}
+.ct-step{gap:0}
+.ct-b{width:44px;height:44px;border-radius:50%;font-size:calc(26/17*1rem);flex:none}
+.ct-q{min-width:44px;height:44px;font-size:calc(20/17*1rem);padding:0 2px}
+.ct-in{width:64px;height:44px}
+.ct-ann{position:relative;min-height:32px;margin-left:10px}
+.ct-ann::after{content:"";position:absolute;inset:-7px -6px}
+
+/* ---------- Fogli dal basso ---------- */
+@media (max-width:743px),(max-height:599px){
+  #etichetta,#chat-ai{top:12px;border-radius:14px 14px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5);overflow:hidden}
+}
+#etichetta .sc-bar,#chat-ai .sc-bar{display:grid;grid-template-columns:minmax(44px,1fr) minmax(0,auto) minmax(44px,1fr);align-items:center;gap:8px;padding:14px 8px 4px 8px;min-height:56px}
+#etichetta .sc-bar b,#chat-ai .sc-bar b{text-align:center;font-size:1rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+#etichetta .sc-bar .sq.fine,#chat-ai .sc-bar .sq.fine{justify-self:end;width:auto;height:auto;min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--acc);font-size:1rem;font-weight:600}
+#etichetta .sc-bar .sq.fine:active,#chat-ai .sc-bar .sq.fine:active{background:var(--s3)}
+#etichetta .sc-body,#chat-ai .sc-body{padding:16px}
+#etichetta .sc-foot,#chat-ai .chat-foot{padding-left:16px;padding-right:16px}
+#pick,#coda-foglio{align-items:flex-end}
+#pick .pk,#coda-foglio .pk{border-radius:14px 14px 0 0;background:var(--s1);padding-left:16px;padding-right:16px;gap:8px}
+#pick h3,#coda-foglio h3{text-align:center;font-size:1rem;font-weight:600;margin:0 0 4px;line-height:1.25}
+#pick .pk .btn,#coda-foglio .pk .btn{min-height:50px;border-radius:12px}
+.coda-x{min-height:44px}
+.rete-b{min-height:44px}
+.imp-rowset>.imp-step,.imp-rowset>.imp-sw,.imp-rowset>.imp-sel,.imp-rowset>.imp-in{margin-left:auto}
+
+/* barra in alto: la freccia di «Indietro» deve vedersi (le regole generali nascondono le icone dell'intestazione) */
+:root .top .back svg{opacity:1!important;display:block!important}
+#chat-ai .chat-foot textarea{font-family:inherit}
+#ctrl-chips .chip{position:relative}
+#ctrl-chips .chip::after{content:"";position:absolute;left:-2px;right:-2px;top:-7px;bottom:-7px}
+#ctrl-q{min-height:44px;box-sizing:border-box}
+/* etichetta della scheda attiva nella barra: nel tema scuro il rosso pieno sullo sfondo della capsula non arriva a 4,5:1, si usa una tinta un filo piu chiara */
+:root{--acc-nav:#ff6478}
+:root[data-tema=chiaro]{--acc-nav:var(--acc)}
+@media (prefers-color-scheme:light){:root[data-tema=auto]{--acc-nav:var(--acc)}}
+:root[data-tema] nav button[aria-current=page]{color:var(--acc-nav)}
+/* schermo largo ma non enorme (iPad in verticale con la barra laterale): elenco piu stretto, cosi il dettaglio non esce dal bordo */
+@media (min-width:744px) and (min-height:600px) and (max-width:1100px){
+  .imp-split{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:20px}
+}
+.imp-det{min-width:0}
+.imp-rowset>*{max-width:100%}
+/* schermo largo ma senza posto per due colonne: come sul telefono, prima l'elenco poi il dettaglio con «Indietro» */
+.imp-split.stretto{display:block}
+.imp-split.stretto.dettaglio .imp-list{display:none!important}
+.imp-split.stretto:not(.dettaglio) .imp-det{display:none!important}
+.imp-split.stretto.dettaglio .imp-det{display:block!important}
+.imp-split.stretto .imp-back{display:inline-flex}
+.imp-split.stretto .imp-row[aria-current=true]{background:transparent}
+.imp-split.stretto .imp-row[aria-current=true] .imp-t{color:var(--tx)}
+@media (min-width:744px) and (min-height:600px){.imp-split:not(.stretto) .imp-back{display:none}}

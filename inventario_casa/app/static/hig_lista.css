@@ -1,0 +1,106 @@
+/* HIG lista: Stock, Prodotti, scheda prodotto e pulsante «+» (allineamento allo stile iOS).
+   Colori solo dalle variabili di tema (chiaro/scuro), misure in rem (Dynamic Type) tranne bordi e aree di tocco. */
+
+/* ---------- barra di ricerca ---------- */
+#v-stock .stk .field,#v-prod .stk .field{margin-bottom:0}
+#v-stock input[type=search],#v-prod input[type=search]{height:auto;min-height:max(40px,2.5rem);padding-top:8px;padding-bottom:8px;padding-right:44px;border-radius:10px;
+  -webkit-appearance:none;appearance:none;background-color:var(--s3)}
+#v-stock input[type=search]::-webkit-search-cancel-button,#v-prod input[type=search]::-webkit-search-cancel-button{display:none}
+/* ✕ che cancella: area di tocco 44×44, cerchio visibile piccolo */
+#v-stock .clr,#v-prod .clr{width:44px;height:44px;right:0;background:none;color:var(--bg);font-size:calc(10/17*1rem);line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:1}
+#v-stock .clr[hidden],#v-prod .clr[hidden]{display:none}
+#v-stock .clr::before,#v-prod .clr::before{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--mut);z-index:-1}
+#v-stock .clr:active::before,#v-prod .clr:active::before{background:var(--tx2)}
+
+/* ---------- filtri a capsula: una riga che scorre, aspetto compatto, area di tocco 44 pt ---------- */
+#v-stock .chips,#v-prod .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:6px 16px;gap:8px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-padding-inline:16px;touch-action:pan-x pan-y}
+#v-stock .chips::-webkit-scrollbar,#v-prod .chips::-webkit-scrollbar{display:none}
+#v-stock .chip,#v-prod .chip{position:relative;flex:none;white-space:nowrap;min-height:32px;padding:0 14px;border-radius:16px;font-size:calc(15/17*1rem);font-weight:500}
+#v-stock .chip::after,#v-prod .chip::after{content:"";position:absolute;inset:-6px -4px}
+#v-prod .tipo-f{margin:6px 0;white-space:normal;text-align:left}
+#v-prod .tipo-f:not([hidden]){display:inline-flex;align-items:center}
+/* filtri di stato + «Chiudi/Apri»: un'unica riga che scorre insieme */
+#v-prod .bar.one{flex-wrap:nowrap;gap:0;overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+#v-prod .bar.one::-webkit-scrollbar{display:none}
+#v-prod .bar.one .chips{overflow:visible;margin:0;padding:6px 0;flex:none}
+#v-prod .bar.one #prod-flt{flex:none;min-width:auto;overflow:visible}
+#v-prod .bar.one .chips.fix{padding-left:12px;margin-left:12px;border-left:.5px solid var(--sep)}
+#v-prod #prod-sum{margin:2px 0 0;color:var(--mut)}
+/* il suggerimento sullo scorrimento: ✕ con area di tocco 44 */
+#v-stock .sw-hint button,#v-prod .sw-hint button{min-width:44px;min-height:44px}
+
+/* ---------- Prodotti: solo la ricerca resta fissa; i filtri scorrono via con l'elenco ---------- */
+#v-prod{--cerca-h:calc(max(40px,2.5rem) + 12px)}
+#v-prod .stk{display:contents}
+#v-prod .stk .field{position:sticky;top:-6px;z-index:6;background:var(--bg);margin:0 -16px;padding:4px 16px 8px}
+#v-prod details.g summary,#v-prod .letter{top:calc(var(--cerca-h) - 6px)}
+
+/* ---------- intestazioni di sezione, stile elenco raggruppato ---------- */
+#stock>details.g>summary,#prodlist>details.g>summary{min-height:44px;padding:12px 0 6px;font-size:calc(13/17*1rem);font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--mut);border-bottom:0;align-items:flex-end}
+#stock>details.g>summary .gn,#prodlist>details.g>summary .gn{font-weight:600}
+#stock>details.g>summary .gc,#prodlist>details.g>summary .gc{text-transform:none;letter-spacing:0;font-size:calc(13/17*1rem);color:var(--mut)}
+#stock>details.g>summary .gc b,#prodlist>details.g>summary .gc b{color:var(--mut);font-weight:600}
+#stock details.g.sub{margin-left:0}
+#stock details.g.sub>summary{position:static;min-height:44px;padding:10px 0 4px;font-size:calc(15/17*1rem);font-weight:600;color:var(--tx);text-transform:none;letter-spacing:0;border-bottom:0;align-items:center}
+#stock details.g.sub>summary .gc{font-size:calc(13/17*1rem);color:var(--mut)}
+#stock details.g.sub>summary .gc b{color:var(--mut)}
+#stock>details.g>summary .cs{text-transform:none;letter-spacing:0;font-weight:500}
+
+/* ---------- righe: minimo 44 pt, separatori rientrati, testo che va a capo ---------- */
+.rg{position:relative}
+#v-stock .item,#v-prod .item{min-height:44px;gap:12px;padding:8px 0}
+#v-stock .item::after,#v-prod .item::after{left:60px;border-bottom-width:.5px}
+#v-stock .item .th{width:48px;height:48px}
+#v-prod .item.pr{gap:12px;padding:8px 0}
+#v-prod .item.pr .th{width:44px;height:44px}
+#v-prod .item.pr::after{left:56px}
+#v-stock .item .n,#v-prod .item .n{min-width:0}
+#v-stock .item .n b,#v-prod .item .n b,#v-prod .item.pr .n b{white-space:normal;overflow-wrap:anywhere;font-weight:500}
+#v-prod .item.pr .n .m1,#v-prod .item.pr .n .m2{white-space:normal;overflow-wrap:anywhere}
+#v-stock .item .badge{flex:none}
+#v-stock .item .qta{flex:none;width:auto;min-width:2ch;text-align:right}
+#v-prod .item .qp{flex:none}
+/* azioni dello scorrimento come pulsanti veri: nascosti alla vista, raggiungibili da VoiceOver; con la tastiera compaiono */
+.rg-az:focus-within{clip:auto;width:auto;height:auto;overflow:visible;right:4px;bottom:4px;z-index:3;display:flex;gap:8px;padding:4px;border-radius:12px;background:var(--s1);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.rg-az button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-size:calc(15/17*1rem);font-weight:600}
+.rg-az button:last-child{background:var(--s3);color:var(--tx)}
+
+/* ---------- pulsante «+» e il suo foglio di scelta ---------- */
+.fab:focus-visible{outline:2px solid var(--tx);outline-offset:3px}
+#pick.azioni .pk{padding-left:16px;padding-right:16px;gap:0}
+#pick.azioni .pk h3{margin:0;padding:4px 0 12px;text-align:center;font-size:calc(17/17*1rem);font-weight:600}
+#pick.azioni .pk .btn{min-height:44px;margin:0;border:0;border-radius:0;background:var(--s3);color:var(--tx);font-size:calc(17/17*1rem);font-weight:400;text-align:left;justify-content:flex-start;padding:10px 16px;position:relative;white-space:normal}
+#pick.azioni .pk h3+.btn{border-radius:12px 12px 0 0}
+#pick.azioni .pk .btn:nth-last-child(2){border-radius:0 0 12px 12px}
+#pick.azioni .pk .btn:not(:nth-last-child(2)):not(.ghost)::after{content:"";position:absolute;left:16px;right:0;bottom:0;border-bottom:.5px solid var(--sep)}
+#pick.azioni .pk .btn.ghost{margin-top:8px;border-radius:12px;background:var(--s3);color:var(--acc);font-weight:600;text-align:center;justify-content:center}
+
+/* ---------- scheda prodotto: foglio con maniglia, titolo e «Fine» ---------- */
+#scheda .sc-bar{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);align-items:center;gap:8px;padding:18px 8px 0 16px;min-height:calc(18px + 44px);background:var(--s1)}
+#scheda .sc-tit-bar{grid-column:2;text-align:center;font-size:calc(17/17*1rem);font-weight:600;line-height:1.2;padding:4px 0}
+#scheda .sc-fine{grid-column:3;justify-self:end;min-width:44px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--acc);font:inherit;font-size:calc(17/17*1rem);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#scheda .sc-fine:active{opacity:.5}
+#scheda .sc-fine:focus-visible{outline:2px solid var(--acc);outline-offset:-4px;border-radius:10px}
+#scheda .sc-body{padding-left:16px;padding-right:16px}
+#scheda h2 .pen{position:relative}
+#scheda h2 .pen::after{content:"";position:absolute;inset:-7px}
+#scheda .pills{gap:8px}
+#scheda .pills button{position:relative}
+#scheda .pills button::after{content:"";position:absolute;inset:-6px -2px}
+#scheda .sc-foot{padding-left:16px;padding-right:16px}
+#scheda .sc-foot .btn{min-height:50px}
+
+/* ---------- contrasto alto e movimento ridotto ---------- */
+@media (prefers-contrast:more){
+  #v-stock .item::after,#v-prod .item::after{border-bottom-width:1px;border-color:var(--tx2)}
+  #v-stock .chip,#v-prod .chip{border:1px solid var(--tx2)}
+  #v-stock input[type=search],#v-prod input[type=search]{border:1px solid var(--tx2)}
+  #v-stock .item .badge,#v-prod .item .badge{border:1px solid currentColor}
+  #stock>details.g>summary,#prodlist>details.g>summary{color:var(--tx)}
+  #v-stock .chips,#v-prod .chips{scroll-behavior:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  #v-stock .chips,#v-prod .chips,#v-prod .bar.one{scroll-behavior:auto}
+  #pick.azioni .pk,#scheda{transition:none;animation:none}
+}

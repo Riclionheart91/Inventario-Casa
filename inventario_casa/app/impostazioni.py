@@ -37,7 +37,6 @@ SCHEMA: List[dict] = [
     {"k": "off_foto_giorni", "tipo": "numero", "default": 30, "min": 1, "max": 365, "sch": "off", "et": "Cancella le foto tenute in memoria dopo (giorni)", "desc": "Vale per le foto di prodotti mai inviati."},
     # --- aspetto ---
     {"k": "tema", "tipo": "scelta", "default": "auto", "opzioni": [["auto", "Automatico"], ["scuro", "Scuro"], ["chiaro", "Chiaro"]], "sch": "asp", "et": "Tema", "desc": "Automatico segue l'impostazione del telefono o del computer."},
-    {"k": "testo", "tipo": "scelta", "default": "normale", "opzioni": [["piccolo", "Piccolo"], ["normale", "Normale"], ["grande", "Grande"]], "sch": "asp", "et": "Dimensione del testo", "desc": ""},
     # --- movimento ed elenchi ---
     {"k": "mov_luogo", "tipo": "scelta", "default": "Casa", "opzioni": [["Casa", "Casa"], ["Cantina", "Cantina"]], "sch": "mov", "et": "Posizione predefinita", "desc": "Quella già scelta quando apri Movimento."},
     {"k": "mov_qta", "tipo": "numero", "default": 1, "min": 1, "max": 99, "sch": "mov", "et": "Quantità predefinita", "desc": ""},

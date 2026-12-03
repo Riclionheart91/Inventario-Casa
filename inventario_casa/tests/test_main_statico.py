@@ -52,7 +52,7 @@ class TControllo(unittest.TestCase):
 
     def test_controllo_fuori_dal_menu_e_con_pulsante_nelle_impostazioni(self):
         js = self._leggi("app.js")
-        self.assertIn("if (id === 'imp' || id === 'ctrl') return false", js)    # niente scheda in basso
+        self.assertIn("var SECONDARIE = ['imp', 'ctrl', 'bozze', 'off']", js)    # niente scheda in basso: si aprono dall'ingranaggio e dalle Impostazioni
         self.assertIn("show('ctrl')", js)                                        # pulsante in Impostazioni
         self.assertIn("Apri l\\'inventario", js)
 

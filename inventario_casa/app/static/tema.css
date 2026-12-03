@@ -1,6 +1,6 @@
 /* Tema chiaro (generato: modificare qui sotto solo con cura). Si applica con html[data-tema=chiaro] oppure, con «Automatico», quando il sistema e in modo chiaro. */
 
-:root[data-tema=chiaro]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#6c6c70;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
+:root[data-tema=chiaro]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#66666c;--acc:#cf1a35;--ok:#177a37;--bad:#d70015;--warn:#9a5400;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#66666c;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
 :root[data-tema=chiaro],:root[data-tema=chiaro] body{background:var(--bg);color:var(--tx)}
 :root[data-tema=chiaro] .top,:root[data-tema=chiaro] nav,:root[data-tema=chiaro] .sc-bar,:root[data-tema=chiaro] .sc-foot{border-color:var(--sep)}
 :root[data-tema=chiaro] details.g,:root[data-tema=chiaro] .item,:root[data-tema=chiaro] .sp-row,:root[data-tema=chiaro] .sc-giac{border-color:var(--sep)}
@@ -67,7 +67,7 @@
 
 @media (prefers-color-scheme: light){
 
-:root[data-tema=auto]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#6c6c70;--acc:#e8203d;--ok:#1f9d46;--bad:#d70015;--warn:#b25f00;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#6c6c70;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
+:root[data-tema=auto]{--bg:#f2f2f7;--s1:#ffffff;--s2:#ffffff;--s3:#e9e9ee;--bd:#c6c6c8;--tx:#000;--mut:#66666c;--acc:#cf1a35;--ok:#177a37;--bad:#d70015;--warn:#9a5400;--bar:rgba(249,249,249,.9);--sep:#d1d1d6;--tx2:#66666c;--sel:#ffffff;--mani:#c7c7cc;--fab-tx:#fff;color-scheme:light}
 :root[data-tema=auto],:root[data-tema=auto] body{background:var(--bg);color:var(--tx)}
 :root[data-tema=auto] .top,:root[data-tema=auto] nav,:root[data-tema=auto] .sc-bar,:root[data-tema=auto] .sc-foot{border-color:var(--sep)}
 :root[data-tema=auto] details.g,:root[data-tema=auto] .item,:root[data-tema=auto] .sp-row,:root[data-tema=auto] .sc-giac{border-color:var(--sep)}
@@ -134,14 +134,4 @@
 
 }
 
-/* Dimensione del testo: scala tutta la pagina (come lo zoom del browser) */
-/* Su iPhone/iPad lo zoom dell'intera pagina la rendeva piu larga dello schermo (taglio a destra e in alto):
-   li si ingrandisce solo il testo. Altrove resta lo zoom della pagina. */
-@supports not (-webkit-touch-callout:none){
-  html[data-testo=piccolo]{zoom:.92}
-  html[data-testo=grande]{zoom:1.14}
-}
-@supports (-webkit-touch-callout:none){
-  html[data-testo=piccolo]{-webkit-text-size-adjust:92%}
-  html[data-testo=grande]{-webkit-text-size-adjust:114%}
 }

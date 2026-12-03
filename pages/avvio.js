@@ -15,14 +15,15 @@
     box.textContent = '';
     var c = el('div', 'av-card'), h = el('h1', '', titolo); h.id = 'av-t';
     c.appendChild(h);
-    if (testo) c.appendChild(el('p', errore ? 'av-err' : '', testo));
+    var tp = testo ? el('p', errore ? 'av-err' : '', testo) : null;
+    if (tp) { if (errore) tp.setAttribute('role', 'alert'); c.appendChild(tp); }
     box.appendChild(c); box.hidden = false;
     return c;
   }
   function formIndirizzo(errore) {
     var c = scheda('Inventario Casa', 'Scrivi l\'indirizzo di Home Assistant che usi fuori casa. L\'app non conserva dati: restano tutti su Home Assistant.');
-    var f = el('form'), l = el('label', '', 'Indirizzo di Home Assistant'), i = el('input'), err = el('p', 'av-err', errore || '');
-    l.setAttribute('for', 'av-url'); i.id = 'av-url'; i.type = 'text'; i.inputMode = 'url'; i.placeholder = 'https://casa.esempio.it'; i.autocomplete = 'url'; i.autocapitalize = 'off'; i.spellcheck = false;
+    var f = el('form'), l = el('label', '', 'Indirizzo di Home Assistant'), i = el('input'), err = el('p', 'av-err', errore || ''); err.id = 'av-err'; err.setAttribute('role', 'alert');
+    l.setAttribute('for', 'av-url'); i.id = 'av-url'; i.type = 'text'; i.inputMode = 'url'; i.placeholder = 'https://casa.esempio.it'; i.autocomplete = 'url'; i.setAttribute('aria-describedby', 'av-err'); i.setAttribute('enterkeyhint', 'go'); i.autocapitalize = 'off'; i.spellcheck = false;
     i.value = T.indirizzo() || '';
     err.hidden = !errore; err.style.marginTop = '8px';
     var ok = el('button', 'av-btn', 'Continua'); ok.type = 'submit';
@@ -30,7 +31,7 @@
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var r = T.impostaIndirizzo(i.value);
-      if (!r.ok) { err.textContent = r.errore; err.hidden = false; return; }
+      if (!r.ok) { err.textContent = r.errore; err.hidden = false; i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
       T.iniziaAccesso();
     });
     c.appendChild(f);

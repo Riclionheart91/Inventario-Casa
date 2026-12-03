@@ -49,7 +49,7 @@
   function foglioEtichetta(codice, titolo, testo, alt, sorgente, stampa, extra) {   // extra: function(corpo, imposta) per i controlli sopra l'anteprima (imposta(blob) cambia l'immagine)   // stampa: funzione(bottone) che manda l'etichetta alla X1, oppure null   // sorgente: canvas oppure Blob PNG già pronto
     var old = document.getElementById('etichetta'); if (old) old.remove();
     var ov = el('div'); ov.id = 'etichetta'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    var bar = el('div', 'sc-bar'), x = el('button', 'sq', '←'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); bar.appendChild(x); bar.appendChild(el('b', '', titolo));
+    var bar = el('div', 'sc-bar'), x = el('button', 'sq fine', 'Fine'), tt = el('b', '', titolo); tt.id = 'etic-tit'; ov.setAttribute('aria-labelledby', 'etic-tit'); x.type = 'button'; x.setAttribute('aria-label', 'Fine: chiudi l\'etichetta'); bar.appendChild(el('span', 'sc-sx')); bar.appendChild(tt); bar.appendChild(x);
     var corpo = el('div', 'sc-body etic-corpo'), foot = el('div', 'sc-foot');
     ov.appendChild(bar); ov.appendChild(corpo); ov.appendChild(foot); document.body.appendChild(ov);
     var img = el('img', 'etic-img'); img.alt = alt; var blob = null;
@@ -159,7 +159,7 @@
   window.chatAiCasa = function (barcode, api, toast, aggiorna) {
     var old = document.getElementById('chat-ai'); if (old) old.remove();
     var ov = el('div'); ov.id = 'chat-ai'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    var bar = el('div', 'sc-bar'), x = el('button', 'sq', '←'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); bar.appendChild(x); bar.appendChild(el('b', '', 'Chiedi all\'AI'));
+    var bar = el('div', 'sc-bar'), x = el('button', 'sq fine', 'Fine'), tt = el('b', '', 'Chiedi all\'AI'); tt.id = 'chat-tit'; ov.setAttribute('aria-labelledby', 'chat-tit'); x.type = 'button'; x.setAttribute('aria-label', 'Fine: chiudi la chat'); bar.appendChild(el('span', 'sc-sx')); bar.appendChild(tt); bar.appendChild(x);
     var corpo = el('div', 'sc-body chat-corpo'), foot = el('div', 'chat-foot');
     var ta = document.createElement('textarea'); ta.rows = 6; ta.setAttribute('aria-label', 'Messaggio per l\'AI'); ta.disabled = true; ta.value = 'Preparo il messaggio…';
     var invia = el('button', 'btn primary', 'Invia'); invia.type = 'button'; invia.disabled = true;

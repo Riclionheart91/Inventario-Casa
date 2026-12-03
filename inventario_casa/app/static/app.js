@@ -73,8 +73,13 @@
       { campo: 'confezione', etichetta: 'Confezione', nostro: '1 l', off: '', azioni: ['off', 'nessuna'], suggerita: 'off' },
       { campo: 'ingredienti', etichetta: 'Ingredienti', nostro: '', off: 'Latte intero pastorizzato. Può contenere tracce di lattosio e di altre proteine animali, come indicato dal produttore sulla confezione originale.', azioni: ['foglio', 'nessuna'], suggerita: 'foglio' }] }];
     if (path.indexOf('api/off/confronti/applica') === 0) return { ok: true, avviato: 1 };
-    if (path === 'api/impostazioni' && method === 'GET') return { schema: [{ k: 'tema', tipo: 'scelta', default: 'auto', opzioni: [['auto', 'Automatico'], ['scuro', 'Scuro'], ['chiaro', 'Chiaro']], sch: 'asp', et: 'Tema', desc: '' }, { k: 'ai_sospesa', tipo: 'bool', default: false, sch: 'ai', et: 'Sospendi l\'AI', desc: 'Ferma le chiamate a Gemini.' }, { k: 'scad_giorni', tipo: 'numero', default: 0, min: 0, max: 60, sch: 'avv', et: 'Giorni di anticipo', desc: '' }], valori: { tema: 'auto', ai_sospesa: false, scad_giorni: 0, testo: 'normale' } };
-    if (path === 'api/impostazioni') return { valori: { tema: (body && body.valori && body.valori.tema) || 'auto', testo: 'normale' } };
+    if (path === 'api/impostazioni') {   // prova: una impostazione per tipo (scelta a 3 voci, a 7 voci, interruttori, numero, ora); i valori si ricordano finche la pagina resta aperta
+      var MI = MOCKDB.imp || (MOCKDB.imp = { tema: 'auto', ai_sospesa: false, scad_giorni: 0, scorte_avviso: true, riepilogo_giorno: 'dom', scad_ora: '08:00', testo: 'normale' });
+      if (method === 'POST' && body && body.valori) Object.keys(body.valori).forEach(function (k) { MI[k] = body.valori[k]; });
+      if (method !== 'GET') return { valori: Object.assign({}, MI) };
+      var GG = [['lun', 'Lun'], ['mar', 'Mar'], ['mer', 'Mer'], ['gio', 'Gio'], ['ven', 'Ven'], ['sab', 'Sab'], ['dom', 'Dom']];
+      return { schema: [{ k: 'tema', tipo: 'scelta', default: 'auto', opzioni: [['auto', 'Automatico'], ['scuro', 'Scuro'], ['chiaro', 'Chiaro']], sch: 'asp', et: 'Tema', desc: '' }, { k: 'ai_sospesa', tipo: 'bool', default: false, sch: 'ai', et: 'Sospendi l\'AI', desc: 'Ferma le chiamate a Gemini.' }, { k: 'scad_giorni', tipo: 'numero', default: 0, min: 0, max: 60, sch: 'avv', et: 'Giorni di anticipo', desc: '' }, { k: 'scorte_avviso', tipo: 'bool', default: true, sch: 'avv', et: 'Avvisa quando una scorta è bassa', desc: 'Una notifica al giorno con i prodotti sotto la soglia.' }, { k: 'riepilogo_giorno', tipo: 'scelta', default: 'dom', opzioni: GG, sch: 'avv', et: 'Giorno del riepilogo', desc: '' }, { k: 'scad_ora', tipo: 'ora', default: '', sch: 'avv', et: 'Ora dell\'avviso scadenze', desc: 'Vuoto = usa l\'opzione dell\'add-on.' }], valori: Object.assign({}, MI) };
+    }
     if (/^api\/etichetta\//.test(path)) { var cvm = window.eanEtichetta ? window.eanEtichetta('2999738560932', 'Latte fresco intero') : null; return { png: cvm ? cvm.toDataURL('image/png').split(',')[1] : '', barcode: 'PERS482915307', nome: 'Latte fresco intero', posizione: 'Cantina', testa: 96, lunghezza: 280, stampante: true }; }
     if (/^api\/stampa\//.test(path)) return { ok: true };
     if (path === 'api/scadenza/foto') return { data: '2027-08-31', testo: 'PREF. ENTRO FINE 08/2027', mese_solo: true, sicurezza: 0.9 };
@@ -178,13 +183,21 @@
   /* ---------- navigazione ---------- */
   /* Da inserire e Approvazioni compaiono nella barra solo quando c'e qualcosa da fare (o se ci si e gia dentro) */
   var NASCONDIBILI = { bozze: ['api/bozze', 'api/approvazioni', 'api/scadenze', 'api/off/confronti'], off: ['api/off/lista'] };
-  function tabVisibile(id) { if (id === 'imp' || id === 'ctrl') return false;   // Impostazioni e Controllo si aprono dal pulsante nelle Impostazioni, non dal menu
-    return !(id in NASCONDIBILI) || st.tab === id || (st.n && st.n[id] > 0); }
+  var SECONDARIE = ['imp', 'ctrl', 'bozze', 'off'];   // non stanno nella barra: si aprono dall'ingranaggio (con il badge) e dalle Impostazioni, con «‹ Indietro»
+  function tabVisibile(id) { return SECONDARIE.indexOf(id) < 0; }
   function idVisibili() { return TABS.map(function (t) { return t[0]; }).filter(tabVisibile); }
   function applicaNav() {
     var nav = $('nav'), n = 0;
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { var v = tabVisibile(b.dataset.tab); b.hidden = !v; if (v) n++; });
     nav.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))'; navInd(0, false);
+    badgeImp();
+  }
+  function nDaFare() { return ((st.n && st.n.bozze) || 0); }
+  function nOff() { return ((st.n && st.n.off) || 0); }
+  function badgeImp() {   // pallino con il numero sull'ingranaggio: quante cose aspettano in «Da fare» e «Condividi»
+    var tot = nDaFare() + nOff(), b = $('imp-btn'), pill = $('imp-bdg'); if (!b || !pill) return;
+    pill.hidden = !tot; pill.textContent = tot > 99 ? '99+' : String(tot);
+    b.setAttribute('aria-label', tot ? 'Impostazioni, ' + tot + (tot === 1 ? ' cosa da fare' : ' cose da fare') : 'Impostazioni');
   }
   var contQuando = 0;
   function aggiornaConteggi(forza) {   // i badge: 5 richieste, quindi al massimo una volta al minuto (salvo dopo un'azione) e mai prima del primo disegno
@@ -359,34 +372,48 @@
       if (!voci.length) return;
       var c = el('div', 'imp-grp imp-set');
       if (titolo) host.appendChild(el('div', 'imp-gt', titolo));
-      voci.forEach(function (x) {
-        var riga = el('div', 'imp-rowset'), t = el('div', 'imp-rt'); t.appendChild(el('div', 'imp-rn', x.et)); if (x.desc) t.appendChild(el('div', 'm', x.desc));
+      voci.forEach(function (x, ix) {
+        var riga = el('div', 'imp-rowset'), t = el('div', 'imp-rt'), idn = 'imp-n-' + sch + '-' + ix, idd = idn + '-d';
+        var rn = el('div', 'imp-rn', x.et); rn.id = idn; t.appendChild(rn); if (x.desc) { var dd = el('div', 'm', x.desc); dd.id = idd; t.appendChild(dd); }
         riga.appendChild(t);
         var salva = function (val, ctrl) {
           var o = {}; o[x.k] = val;
           api('POST', 'api/impostazioni', { valori: o }).then(function (rr) { r.valori = rr.valori; IMPST = r; window.impValori = r.valori; applicaImpostazioni(r.valori); toast('Salvato.'); })
             .catch(function (e) { toast('Non salvato: ' + e.message, true); if (ctrl) ctrl.value = r.valori[x.k]; });
         };
-        var v = r.valori[x.k];
-        if (x.tipo === 'bool') {
-          var lab = el('label', 'ios-sw'), i = el('input'); i.type = 'checkbox'; i.checked = !!v; i.setAttribute('aria-label', x.et);
-          lab.appendChild(i); lab.appendChild(el('span', 'ios-sw-k'));
-          i.addEventListener('change', function () { if (window.haptic) window.haptic('tic'); salva(i.checked, null); });
-          riga.appendChild(lab);
-        } else if (x.tipo === 'scelta') {
-          var sg = el('div', 'seg imp-seg'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', x.et);
+        var v = r.valori[x.k], desc = x.desc ? idd : null;
+        if (x.tipo === 'bool') {   // interruttore come su iOS: role=switch, area di tocco 44 x 44
+          var sw = el('button', 'imp-sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!!v)); sw.setAttribute('aria-labelledby', idn); if (desc) sw.setAttribute('aria-describedby', desc);
+          sw.appendChild(el('span', 'imp-sw-k'));
+          var ripristina = { set value(val) { sw.setAttribute('aria-checked', String(!!val)); } };
+          sw.addEventListener('click', function () { var nuovo = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', String(nuovo)); if (window.haptic) window.haptic('tic'); salva(nuovo, ripristina); });
+          riga.appendChild(sw);
+        } else if (x.tipo === 'scelta' && x.opzioni.length <= 4) {   // 2-4 voci: segmentato
+          var sg = el('div', 'seg imp-seg'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-labelledby', idn);
           x.opzioni.forEach(function (o) {
             var b = el('button', '', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(v === o[0]));
             b.addEventListener('click', function () { Array.prototype.forEach.call(sg.children, function (y) { y.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); salva(o[0], null); });
             sg.appendChild(b);
           });
           riga.className += ' imp-rowwide'; riga.appendChild(sg);
+        } else if (x.tipo === 'scelta') {   // piu voci: selezione nativa
+          var se = el('select', 'imp-sel'); se.setAttribute('aria-labelledby', idn);
+          x.opzioni.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; se.appendChild(op); });
+          se.value = v; se.addEventListener('change', function () { salva(se.value, se); });
+          riga.appendChild(se);
+        } else if (x.tipo === 'numero') {   // stepper con campo numerico
+          var stp = el('div', 'imp-step'), inp = el('input', 'imp-in'); inp.type = 'number'; inp.value = v; inp.min = x.min; inp.max = x.max; inp.inputMode = 'numeric'; inp.setAttribute('aria-labelledby', idn);
+          var meno = el('button', 'imp-stb', '−'), piu = el('button', 'imp-stb', '+'), tm = 0;
+          meno.type = 'button'; piu.type = 'button'; meno.setAttribute('aria-label', 'Diminuisci: ' + x.et); piu.setAttribute('aria-label', 'Aumenta: ' + x.et);
+          var limiti = function () { var n = parseFloat(inp.value); meno.disabled = isFinite(n) && n <= x.min; piu.disabled = isFinite(n) && n >= x.max; };
+          var passo = function (d) { var n = parseFloat(inp.value); if (!isFinite(n)) n = x.min; inp.value = Math.min(x.max, Math.max(x.min, n + d)); limiti(); if (window.haptic) window.haptic('tic'); clearTimeout(tm); tm = setTimeout(function () { salva(inp.value, inp); }, 600); };
+          meno.addEventListener('click', function () { passo(-1); }); piu.addEventListener('click', function () { passo(1); });
+          inp.addEventListener('change', function () { var n = parseFloat(inp.value); if (isFinite(n)) inp.value = Math.min(x.max, Math.max(x.min, n)); clearTimeout(tm); limiti(); salva(inp.value, inp); });
+          limiti(); stp.appendChild(meno); stp.appendChild(inp); stp.appendChild(piu); riga.appendChild(stp);
         } else {
-          var inp = el('input', 'imp-in'); inp.type = x.tipo === 'ora' ? 'time' : x.tipo === 'numero' ? 'number' : 'text'; inp.value = v;
-          if (x.tipo === 'numero') { inp.min = x.min; inp.max = x.max; inp.inputMode = 'numeric'; }
-          inp.setAttribute('aria-label', x.et);
-          inp.addEventListener('change', function () { salva(inp.value, inp); });
-          riga.appendChild(inp);
+          var tx = el('input', 'imp-in'); tx.type = x.tipo === 'ora' ? 'time' : 'text'; tx.value = v; tx.setAttribute('aria-labelledby', idn);
+          tx.addEventListener('change', function () { salva(tx.value, tx); });
+          riga.appendChild(tx);
         }
         c.appendChild(riga);
       });
@@ -435,7 +462,11 @@
     cop: ['#32ade6', '<path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>'],
     ai: ['#bf5af2', '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>']
   };
-  function impLargo() { return window.matchMedia && matchMedia('(min-width:744px) and (min-height:600px)').matches; }
+  function impMedia() { return !!(window.matchMedia && matchMedia('(min-width:744px) and (min-height:600px)').matches); }
+  function impLargo() {   // elenco + dettaglio affiancati solo se c'e posto davvero (con il testo grande, o con la barra laterale su iPad in verticale, no)
+    if (!impMedia()) return false; var m = document.querySelector('main'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17;
+    return !m || (m.clientWidth - 56) >= 36 * rem;
+  }
   function impTitolo() { var t = TABS.filter(function (x) { return x[0] === 'imp'; })[0]; return t ? t[2] : 'Impostazioni'; }
   function impAnim(nodo, dir) { try { if (nodo && nodo.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) nodo.animate([{ transform: 'translate3d(' + (dir * 36) + 'px,0,0)', opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { /* ok */ } if (window.haptic) window.haptic('tic'); }
   function loadImp(anima) {
@@ -463,23 +494,30 @@
       };
       var GRUPPI = [['Automatico', ['arr', 'rev']], ['La mia casa', ['reg', 'avv']], ['Condivisione', ['off']], ['App', ['inst', 'mov', 'cod', 'asp']], ['Manutenzione', ['fog', 'cop']], ['Diagnostica', ['ai', 'sic']]];
       box.textContent = '';
-      var split = el('div', 'imp-split' + (impVista ? ' dettaglio' : '')), lista = el('div', 'imp-list'), det = el('div', 'imp-det');
+      var split = el('div', 'imp-split' + (impVista ? ' dettaglio' : '') + (!largo && impMedia() ? ' stretto' : '')), lista = el('div', 'imp-list'), det = el('div', 'imp-det');
       // stato in breve
       var guasti = uso ? Object.keys(uso.ultimo_errore || {}).filter(function (k) { return String(uso.ultimo_errore[k].quando || '').indexOf(oggiDM) === 0; }) : [];
       var sc = el('div', 'imp-stato ' + (guasti.length ? 'att' : 'ok'));
       sc.appendChild(el('b', '', guasti.length ? 'Attenzione' : 'Tutto a posto'));
       sc.appendChild(el('div', 'm', guasti.length ? 'Oggi l\'AI ha avuto problemi: ' + guasti.join(', ') + '. Apri «Uso dell\'AI» per i dettagli.' : 'Ultimo giro notturno: ' + (arr.ultimo || 'mai') + (st.ro ? ' · sola lettura attiva' : '')));
+      [['bozze', 'Da fare', function () { var n = nDaFare(); return n ? n + (n === 1 ? ' cosa aspetta una tua decisione' : ' cose aspettano una tua decisione') : 'Niente in attesa'; }],
+       ['off', 'Condividi su Open Food Facts', function () { var n = nOff(); return n ? n + (n === 1 ? ' prodotto pronto da condividere' : ' prodotti pronti da condividere') : 'Niente da condividere'; }]].forEach(function (r) {
+        var go = el('button', 'imp-go'); go.type = 'button'; go.appendChild(el('b', '', r[1])); go.appendChild(el('span', '', r[2]()));
+        var nn = r[0] === 'bozze' ? nDaFare() : nOff(); if (nn) { var pl = el('i', 'bdg bdg-riga', String(nn > 99 ? '99+' : nn)); pl.setAttribute('aria-hidden', 'true'); go.appendChild(pl); }
+        go.addEventListener('click', function () { show(r[0]); }); lista.appendChild(go);
+      });
       var vai = el('button', 'imp-go'); vai.type = 'button'; vai.appendChild(el('b', '', 'Apri l\'inventario')); vai.appendChild(el('span', '', 'Controlla tutto quello che hai e correggi con + e −'));
       vai.addEventListener('click', function () { show('ctrl'); }); lista.appendChild(vai);
       lista.appendChild(sc);
       var righe = {};
       GRUPPI.forEach(function (g) {
+        var gt = el('div', 'imp-gt', g[0]); gt.setAttribute('role', 'heading'); gt.setAttribute('aria-level', '2'); lista.appendChild(gt);
         var gr = el('div', 'imp-grp');
         g[1].forEach(function (id) {
           var S = SCHERMATE[id], ic = ICO[id];
           var b = el('button', 'imp-row'); b.type = 'button'; b.setAttribute('aria-current', String(impVista === id));
           var sp = el('span', 'imp-ico'); sp.style.background = ic[0]; sp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic[1] + '</svg>';
-          b.appendChild(sp); b.appendChild(el('span', 'imp-t', S.nome)); if (S.somm) b.appendChild(el('span', 'imp-s', S.somm)); b.appendChild(el('span', 'imp-ch', '›'));
+          b.appendChild(sp); b.appendChild(el('span', 'imp-t', S.nome)); if (S.somm) b.appendChild(el('span', 'imp-s', S.somm)); var ch = el('span', 'imp-ch', '›'); ch.setAttribute('aria-hidden', 'true'); b.appendChild(ch);
           b.addEventListener('click', function () { impVista = id; loadImp(true); });
           gr.appendChild(b); righe[id] = b;
         });
@@ -489,7 +527,7 @@
       var tit = impTitolo();
       if (impVista && SCHERMATE[impVista]) {
         var V = SCHERMATE[impVista];
-        var back = el('button', 'imp-back', '‹ ' + tit); back.type = 'button'; back.addEventListener('click', function () { impVista = ''; loadImp('indietro'); });
+        var back = el('button', 'imp-back'); back.type = 'button'; back.innerHTML = '<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg>'; back.appendChild(el('span', '', tit)); back.addEventListener('click', function () { impVista = ''; loadImp('indietro'); });
         det.appendChild(back); V.build(det);
         if (window.IMP_EXTRA[impVista]) { try { window.IMP_EXTRA[impVista](det, { st: st, api: api, el: el, toast: toast, note: note }); } catch (e) { /* ok */ } }
         impForm(det, impVista);
@@ -522,12 +560,16 @@
   impCarica();
   function show(tab) {
     var prima = st.tab; st.tab = tab; if (prima === 'ctrl' && tab !== 'ctrl') ctrlSalvaTutto();
+    if (SECONDARIE.indexOf(tab) >= 0 && SECONDARIE.indexOf(prima) < 0) st.da = prima;   // da dove si e arrivati, per il pulsante Indietro
+    if (['ctrl', 'bozze', 'off'].indexOf(tab) >= 0 && prima === 'imp') st.da = 'imp';
+    var bk = $('back'); if (bk) { var sec = ['ctrl', 'bozze', 'off'].indexOf(tab) >= 0; bk.hidden = !sec; if (sec) { var dest = (st.da && st.da !== tab) ? st.da : 'imp'; bk.dataset.dest = dest; var tt = TABS.filter(function (x) { return x[0] === dest; })[0]; $('back-t').textContent = tt ? tt[1] : 'Indietro'; bk.setAttribute('aria-label', 'Indietro, ' + (tt ? tt[2] : '')); } }
     if (tab === 'imp' && prima !== 'imp' && !impLargo()) impVista = '';   // dal telefono si riparte sempre dall'elenco
     TABS.forEach(function (t) {
       $('v-' + t[0]).hidden = t[0] !== tab;
       if (t[0] === tab) $('title').textContent = t[2];
     });
     Array.prototype.forEach.call($('nav').children, function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    var ib = $('imp-btn'); if (ib) { if (tab === 'imp') ib.setAttribute('aria-current', 'page'); else ib.removeAttribute('aria-current'); }
     if (tab !== 'bozze') $('sub').textContent = '';
     applicaNav(); aggiornaConteggi();
     navInd(0, true);
@@ -545,17 +587,31 @@
   }
 
   /* ---------- form +/- ---------- */
-  function buildSeg(id, items, key) {
-    var box = $(id); box.textContent = '';
-    items.forEach(function (it) {
-      var lab = Array.isArray(it) ? it[0] : it;
-      var b = el('button', '', lab); b.type = 'button';
-      b.setAttribute('aria-pressed', String(st[key] === lab));
-      b.addEventListener('click', function () { st[key] = lab; buildSeg(id, items, key); if (key === 'tipo') renderRiga(); });
-      box.appendChild(b);
+  /* Controllo segmentato accessibile (gruppo di scelta singola): role=radio + aria-checked, un solo punto di tabulazione, frecce per spostarsi. */
+  function radioGruppo(box, selezionato, sceglie) {
+    var bs = Array.prototype.slice.call(box.children), sel = selezionato >= 0 ? selezionato : 0;
+    bs.forEach(function (b, i) {
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === selezionato)); b.tabIndex = i === sel ? 0 : -1;
+      b.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault(); sceglie((i + d + bs.length) % bs.length, true);
+      });
     });
   }
-  function setQta(n) { st.qta = Math.max(1, n); $('qv').value = st.qta; $('qv').textContent = st.qta; }
+  function buildSeg(id, items, key, fuoco) {
+    var box = $(id); box.textContent = ''; var sel = -1;
+    items.forEach(function (it, i) {
+      var lab = Array.isArray(it) ? it[0] : it;
+      var b = el('button', '', lab); b.type = 'button';
+      if (st[key] === lab) sel = i;
+      b.addEventListener('click', function () { st[key] = lab; buildSeg(id, items, key, true); if (key === 'tipo') renderRiga(); });
+      box.appendChild(b);
+    });
+    radioGruppo(box, sel, function (i, f) { var it = items[i]; st[key] = Array.isArray(it) ? it[0] : it; buildSeg(id, items, key, f); if (key === 'tipo') renderRiga(); });
+    if (fuoco && box.children[sel < 0 ? 0 : sel]) box.children[sel < 0 ? 0 : sel].focus();
+  }
+  function setQta(n) { st.qta = Math.max(1, n); $('qv').value = st.qta; $('qv').textContent = st.qta; if ($('qm')) { $('qm').disabled = st.qta <= 1; } }
   function setKnown(k) {
     st.known = k; st.fotoDb = null; st.fotoRetro = null;
     $('foto').hidden = k !== false;
@@ -686,10 +742,11 @@
     if (!need || st.known !== true) return;
     box.textContent = '';
     st.giac.forEach(function (x, i) {
-      var b = el('button', '', ''); b.type = 'button'; b.setAttribute('aria-pressed', String(i === st.riga));
+      var b = el('button', '', ''); b.type = 'button';
       b.appendChild(el('span', '', [x.luogo, x.categoria].filter(Boolean).join(' · '))); b.appendChild(el('b', '', x.qta + ' pz'));
-      b.addEventListener('click', function () { st.riga = i; renderRiga(); }); box.appendChild(b);
+      b.addEventListener('click', function () { st.riga = i; renderRiga(); box.children[i].focus(); }); box.appendChild(b);
     });
+    radioGruppo(box, st.riga, function (i) { st.riga = i; renderRiga(); box.children[i].focus(); });
     var n = $('rnote');
     if (!g) { note(n, st.errGiac ? 'Non riesco a leggere la giacenza (' + st.errGiac.trim() + ').' : 'Nessuna giacenza da movimentare per questo prodotto.', 'warn'); return; }
     if (st.tipo === 'Sposta') note(n, 'Sposto da ' + g.luogo + ' a ' + altroLuogo(g.luogo) + '.', '');
@@ -1165,6 +1222,15 @@
       box.appendChild(b);
     });
   }
+  /* riga di elenco accessibile: voce di una lista; le due azioni dello scorrimento (+1 Carico / −1 Scarico) esistono anche come pulsanti
+     veri, nascosti alla vista ma raggiungibili con VoiceOver e con la tastiera (compaiono quando prendono il focus) */
+  function voceRiga(elenco, contenuto, nome, fPiu, fMeno) {
+    var rg = el('div', 'rg'); rg.setAttribute('role', 'listitem'); rg.appendChild(contenuto);
+    var az = el('div', 'sr rg-az'), pi = el('button', '', '+1 Carico'), me = el('button', '', '−1 Scarico');
+    pi.type = me.type = 'button'; pi.setAttribute('aria-label', 'Carica 1: ' + nome); me.setAttribute('aria-label', 'Scarica 1: ' + nome);
+    pi.addEventListener('click', fPiu); me.addEventListener('click', fMeno);
+    az.appendChild(pi); az.appendChild(me); rg.appendChild(az); elenco.appendChild(rg); return rg;
+  }
   function isLow(r) { return r.minima > 0 && (r.tot_tipo == null ? r.qta : r.tot_tipo) <= r.minima; }
   function renderStock() {
     var q = $('q').value.trim().toLowerCase(), box = $('stock'), groups = {}, order = [], ord = ordineAttivo();
@@ -1184,6 +1250,7 @@
       sord.forEach(function (sn) {
        var ds = el('details', 'g sub'); ds.open = true; var pz = 0; sub[sn].forEach(function (r) { pz += r.qta || 0; });
        var sm = el('summary', ''); sm.appendChild(el('span', 'gn', sn)); var sc = el('span', 'gc', ''); sc.appendChild(el('b', '', pz + ' pz')); sc.appendChild(document.createTextNode(' · ' + sub[sn].length)); sm.appendChild(sc); ds.appendChild(sm);
+       var lst = el('div', 'rg-lista'); lst.setAttribute('role', 'list'); lst.setAttribute('aria-label', sn);
        sub[sn].sort(function (a, b) {   // dentro la sottocategoria: per tipo (senza tipo in fondo), poi per nome; con l'ordine scelto prima scadenza o ultimo carico
         if (ord !== 'nome') { var c0 = cmpOrd(a, b, ord); if (c0) return c0; return String(a.nome).localeCompare(String(b.nome), 'it') || String(a.luogo).localeCompare(String(b.luogo), 'it'); }
         var ta = (a.tipo || '').trim(), tb = (b.tipo || '').trim();
@@ -1193,17 +1260,18 @@
        sub[sn].forEach(function (r) {
         var it = el('div', 'item'), n = el('div', 'n'), th = el('div', 'th');
         if (r.img) thumbLazy(th, r.img);
-        it.appendChild(th); it.tabIndex = 0; it.setAttribute('role', 'button'); it.setAttribute('aria-label', 'Apri la scheda di ' + r.nome);
+        it.appendChild(th); it.tabIndex = 0; it.setAttribute('role', 'button'); it.setAttribute('aria-label', 'Apri la scheda di ' + r.nome + ', quantità ' + r.qta + ', ' + (isLow(r) ? 'sotto scorta' : 'ok'));
         (function (bc) { it.addEventListener('click', function () { openScheda(bc); }); it.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openScheda(bc); } }); })(r.barcode);
         n.appendChild(el('b', '', r.nome));
         var sub = [r.marca, r.conf].filter(Boolean).join(' · '); if (sub) n.appendChild(el('span', 'sub2', sub));
         if (r.tipo) n.appendChild(el('span', 'tipo', r.tipo)); n.appendChild(el('span', '', [r.sotto, r.luogo].filter(Boolean).join(' · ')));
         it.appendChild(n); it.appendChild(el('span', 'badge' + (isLow(r) ? ' low' : ''), isLow(r) ? 'Sotto scorta' : 'Ok'));
         it.appendChild(el('div', 'qta', String(r.qta)));
-        ds.appendChild(swipeRiga(it, { right: { label: '+1 Carico', ok: function () { return !st.ro; }, fn: function () { movRapidoStock('Carico', r); } },
-                                      left: { label: '−1 Scarico', ok: function () { return !st.ro && r.qta > 0; }, fn: function () { movRapidoStock('Scarico', r); } } }));
+        voceRiga(lst, swipeRiga(it, { right: { label: '+1 Carico', ok: function () { return !st.ro; }, fn: function () { movRapidoStock('Carico', r); } },
+                                      left: { label: '−1 Scarico', ok: function () { return !st.ro && r.qta > 0; }, fn: function () { movRapidoStock('Scarico', r); } } }), r.nome,
+          function () { movRapidoStock('Carico', r); }, function () { movRapidoStock('Scarico', r); });
        });
-       d.appendChild(ds);
+       ds.appendChild(lst); d.appendChild(ds);
       });
       box.appendChild(d);
     });
@@ -1253,7 +1321,7 @@
   }
   function ctrlAgg(r) {
     var u = ctrl.ui[ctrlK(r)]; if (!u) return; var q = ctrlQ(r), p = ctrl.pend[ctrlK(r)], d = p ? p.d : 0;
-    u.q.textContent = String(q); u.meno.disabled = st.ro || q <= 0; u.piu.disabled = st.ro;
+    u.q.textContent = String(q); u.q.setAttribute('aria-label', 'Quantità di ' + r.nome + ': ' + q + '. Tocca per scriverla'); u.meno.disabled = st.ro || q <= 0; u.piu.disabled = st.ro;
     u.riga.classList.toggle('mod', !!d); u.mod.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : '';
     ctrlGruppo(ctrlGrp(r));
   }
@@ -1439,10 +1507,11 @@
       var cn = el('span', 'gc', ''); cn.appendChild(el('b', '', tot + ' pz')); cn.appendChild(document.createTextNode(' · ' + gruppi[k].length + (gruppi[k].length === 1 ? ' prodotto' : ' prodotti'))); sm.appendChild(cn);
       d.appendChild(sm);
       d.addEventListener('toggle', function () { if (q) return; var c = chiusiProd().filter(function (x) { return x !== id; }); if (!d.open) c.push(id); salvaChiusiProd(c); });
+      var lst = el('div', 'rg-lista'); lst.setAttribute('role', 'list'); lst.setAttribute('aria-label', k);
       gruppi[k].forEach(function (r) {
         var it = el('div', 'item pr'), n = el('div', 'n'), th = el('div', 'th');
         if (r.img) thumbLazy(th, r.img);
-        it.appendChild(th); it.tabIndex = 0; it.setAttribute('role', 'button'); it.setAttribute('aria-label', 'Apri la scheda di ' + r.nome);
+        it.appendChild(th); it.tabIndex = 0; it.setAttribute('role', 'button');
         n.appendChild(el('b', '', r.nome));
         var l2 = [[r.marca, r.conf].filter(Boolean).join(' · '), righePosti(r)].filter(Boolean).join('  ·  ');
         if (l2) n.appendChild(el('span', 'm1', l2));
@@ -1452,11 +1521,13 @@
         q2.appendChild(el('b', '', String(r.qta || 0))); q2.appendChild(el('small', '', 'pz'));
         if ((zero || low) && (low ? r.minima > 0 : true)) q2.appendChild(el('i', '', 'da comprare'));
         it.appendChild(q2);
+        it.setAttribute('aria-label', 'Apri la scheda di ' + r.nome + ', ' + (r.qta || 0) + (r.qta === 1 ? ' pezzo' : ' pezzi') + ', ' + (zero ? 'esaurito, da comprare' : low ? 'sotto scorta, da comprare' : 'ok'));
         (function (bc) { it.addEventListener('click', function () { openScheda(bc); }); it.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openScheda(bc); } }); })(r.barcode);
-        d.appendChild(swipeRiga(it, { right: { label: '+1 Carico', ok: function () { return !st.ro; }, fn: function () { movRapidoProd('Carico', r); } },
-                                      left: { label: '−1 Scarico', ok: function () { return !st.ro && r.qta > 0; }, fn: function () { movRapidoProd('Scarico', r); } } }));
+        voceRiga(lst, swipeRiga(it, { right: { label: '+1 Carico', ok: function () { return !st.ro; }, fn: function () { movRapidoProd('Carico', r); } },
+                                      left: { label: '−1 Scarico', ok: function () { return !st.ro && r.qta > 0; }, fn: function () { movRapidoProd('Scarico', r); } } }), r.nome,
+          function () { movRapidoProd('Carico', r); }, function () { movRapidoProd('Scarico', r); });
       });
-      frag.appendChild(d);
+      d.appendChild(lst); frag.appendChild(d);
     });
     box.appendChild(frag);
   }
@@ -1641,8 +1712,8 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && undoFn) { clearTimeout(undoT); var f = undoFn; undoFn = null; $('undo').hidden = true; f(); } });   // l'app va in secondo piano: meglio scrivere subito che perdere l'azione
   function scegli(titolo, voci, cb) {   // piccolo menu per scegliere una voce (es. in quale posizione scaricare)
     var vecchio = document.getElementById('pick'); if (vecchio) vecchio.remove();
-    var bg = el('div', ''); bg.id = 'pick'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', titolo);
-    var box = el('div', 'pk'); box.appendChild(el('h3', '', titolo));
+    var bg = el('div', ''); bg.id = 'pick'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'pick-tit');
+    var box = el('div', 'pk'), ht = el('h3', '', titolo); ht.id = 'pick-tit'; box.appendChild(ht);
     function chiudi() { bg.remove(); }
     voci.forEach(function (v) { var b = el('button', 'btn', v.label); b.type = 'button'; b.addEventListener('click', function () { chiudi(); cb(v.valore); }); box.appendChild(b); });
     var x = el('button', 'btn ghost', 'Chiudi'); x.type = 'button'; x.addEventListener('click', chiudi); box.appendChild(x);
@@ -1717,6 +1788,7 @@
     s = Object.assign({}, s, { voci: voci, finiti: voci.filter(function (v) { return v.stato === 'FINITO'; }).length, in_esaurimento: voci.filter(function (v) { return v.stato !== 'FINITO'; }).length });
     var nCar = voci.filter(function (v) { return car[v.tipo]; }).length, nDa = voci.length - nCar;
     $('sub').textContent = voci.length ? nDa + ' da comprare' + (nCar ? ' · ' + nCar + ' nel carrello' : '') : 'Niente da comprare';
+    if ($('spesa-stato')) $('spesa-stato').textContent = $('sub').textContent;   // contatore annunciato da VoiceOver
     setStk();
     var nNasc = tutte.length - voci.length;
     function ripristina() {
@@ -1744,6 +1816,7 @@
     ordine.forEach(function (g) {
       var d = el('details', 'g'); d.open = chiusi.indexOf(g) < 0;
       d.appendChild(el('summary', '', g + ' (' + gruppi[g].length + ')'));
+      var lst = el('div', 'sp-list'); lst.setAttribute('role', 'list'); lst.setAttribute('aria-label', g); d.appendChild(lst);
       d.addEventListener('toggle', function () { var k = chiusiSpesa().filter(function (x) { return x !== g; }); if (!d.open) k.push(g); try { localStorage.setItem('spesaChiusi', JSON.stringify(k)); } catch (e) { /* ok */ } });
       gruppi[g].forEach(function (v) {
         var fin = v.stato === 'FINITO', row = el('div', 'sp-row' + (car[v.tipo] ? ' done' : ''));
@@ -1752,7 +1825,9 @@
         lab.appendChild(chk); row.appendChild(lab);
         var th = el('div', 'th'); if (v.immagine) thumbLazy(th, v.immagine); row.appendChild(th);
         var n = el('div', 'n'); n.appendChild(el('b', '', v.tipo)); if (v.sottocategoria) n.appendChild(el('span', '', v.sottocategoria)); row.appendChild(n);
-        var q = el('span', 'sp-q ' + (fin ? 'zero' : 'low'), v.giacenza + ' / ' + v.minima); q.title = (fin ? 'Finito' : 'In esaurimento') + ' · ' + (v.dettaglio || ''); row.appendChild(q);
+        var q = el('span', 'sp-q ' + (fin ? 'zero' : 'low')); q.title = (fin ? 'Finito' : 'In esaurimento') + ' · ' + (v.dettaglio || '');
+        q.appendChild(el('span', '', v.giacenza + ' / ' + v.minima)); q.firstChild.setAttribute('aria-hidden', 'true');
+        q.appendChild(el('span', 'sr', (fin ? 'Finito' : 'In esaurimento') + ': ne hai ' + v.giacenza + ', il minimo è ' + v.minima)); row.appendChild(q);
         var ok = el('button', 'sp-plus', '+1'); ok.type = 'button'; ok.title = 'Comprato +1: lo carica a Casa'; ok.setAttribute('aria-label', 'Comprato, carica 1 a Casa: ' + v.tipo);
         ok.disabled = st.ro || !v.barcode;
         ok.addEventListener('click', function () {
@@ -1766,8 +1841,9 @@
         var x = el('button', 'sp-x', '✕'); x.type = 'button'; x.title = 'Togli dalla lista per oggi'; x.setAttribute('aria-label', 'Togli dalla lista per oggi: ' + v.tipo);
         function togli() { var n = nascosteOggi(); if (n.indexOf(v.tipo) < 0) n.push(v.tipo); salvaNascoste(n); toast('«' + v.tipo + '» tolto dalla lista per oggi.'); renderSpesa(s); }
         x.addEventListener('click', togli); row.appendChild(x);
-        d.appendChild(swipeRiga(row, { right: { label: '+1 Comprato', ok: function () { return !ok.disabled; }, fn: function () { ok.click(); } },
-                                       left: { label: 'Togli per oggi', fn: togli } }));
+        var it = swipeRiga(row, { right: { label: '+1 Comprato', ok: function () { return !ok.disabled; }, fn: function () { ok.click(); } },
+                                  left: { label: 'Togli per oggi', fn: togli } });
+        it.setAttribute('role', 'listitem'); lst.appendChild(it);   // le azioni dello scorrimento restano anche come pulsanti veri (+1, ×) nella riga
       });
       box.appendChild(d);
     });
@@ -1789,7 +1865,7 @@
       testa.appendChild(el('h2', '', lista.length + (lista.length === 1 ? ' prodotto' : ' prodotti') + ' da condividere'));
       testa.appendChild(el('p', 'm', 'Non sono ancora su Open Food Facts. Tocca il nome per vedere e correggere cosa invierò; l\'app completa i dati partendo dal codice a barre.'));
       var np = lista.filter(pronto).length;
-      testa.appendChild(el('p', 'm', np + ' pronti · ' + (lista.length - np) + ' da completare · inviati ' + s.inviati + ' · non proposti ' + s.ignorati + (s.rimandati ? ' · rimandati ' + s.rimandati : '')));
+      var cntOff = el('p', 'm', np + ' pronti · ' + (lista.length - np) + ' da completare · inviati ' + s.inviati + ' · non proposti ' + s.ignorati + (s.rimandati ? ' · rimandati ' + s.rimandati : '')); cntOff.setAttribute('role', 'status'); testa.appendChild(cntOff);
       if (s.in_corso) testa.appendChild(el('p', 'note', 'Sto controllando i codici nuovi… ' + s.controllati + ' di ' + s.totale));
       if (!s.configurato) testa.appendChild(el('p', 'note warn', 'Per inviare servono utente e password di Open Food Facts nelle opzioni dell\'app (off_utente, off_password).'));
       if (s.sola_lettura) testa.appendChild(el('p', 'note warn', 'Sola lettura attiva: l\'invio è disattivato.'));
@@ -1810,7 +1886,7 @@
       var ctl = el('button', 'btn', s.in_corso ? 'Controllo in corso…' : 'Controlla e completa ora'); ctl.type = 'button'; ctl.disabled = !!s.in_corso || !!s.sola_lettura;
       ctl.addEventListener('click', function () { ctl.disabled = true; api('POST', 'api/off/controlla').then(function () { toast('Controllo avviato.'); setTimeout(loadOff, 1500); }).catch(function (e) { toast('Non avviato: ' + e.message, true); ctl.disabled = false; }); });
       testa.appendChild(ctl); box.appendChild(testa);
-      var elenco = el('div', 'offlist'); box.appendChild(elenco);
+      var elenco = el('div', 'offlist'); elenco.setAttribute('role', 'list'); elenco.setAttribute('aria-label', 'Prodotti da condividere'); box.appendChild(elenco);
       var esito = el('div', 'note', ''); box.appendChild(esito);
       var barra = el('div', 'offbar'), tutti = el('button', 'btn', 'Pronti'), arr = el('button', 'btn', 'Completa'), invia = el('button', 'btn primary', 'Invia'), rim = el('button', 'btn', 'Rimanda'), ignora = el('button', 'btn bad', 'Nascondi');
       tutti.setAttribute('aria-label', 'Spunta tutti i prodotti pronti'); ignora.setAttribute('aria-label', 'Non proporre più');
@@ -1820,19 +1896,19 @@
       function visibile(p) { return (OFF_FLT === 'Tutti' || (OFF_FLT === 'Pronti' && pronto(p)) || (OFF_FLT === 'Da completare' && !pronto(p))) && (OFF_PRJ === 'Tutti' || OFF_PRJ === p.progetto); }
       function applica() { lista.forEach(function (p) { righe[p.barcode].card.hidden = !visibile(p); }); }
       lista.forEach(function (p) {
-        var c = el('article', 'card offcard'), top = el('div', 'offrow'), cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Seleziona ' + p.nome);
+        var c = el('article', 'card offcard'), top = el('div', 'offrow'), cbl = el('label', 'hs-chk'), cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Seleziona ' + p.nome); cbl.appendChild(cb);
         var th = el('div', 'th'); offFoto(th, p);
         var tx = el('div', 'offtx'), nm = el('button', 'offname', p.nome); nm.type = 'button'; nm.addEventListener('click', function () { apriOffScheda(p.barcode, loadOff); });
         tx.appendChild(nm); var sm = [p.marca, p.confezione].filter(Boolean).join(' · '); if (sm) tx.appendChild(el('div', 'm', sm));
         var bd = el('div', 'offbadges'); bd.appendChild(el('span', 'badge', p.progetto_nome));
         bd.appendChild(el('span', 'badge ' + (pronto(p) ? 'okb' : 'missb'), pronto(p) ? 'completo' : 'mancano informazioni'));
         tx.appendChild(bd);
-        top.appendChild(cb); top.appendChild(th); top.appendChild(tx); c.appendChild(top);
+        top.appendChild(cbl); top.appendChild(th); top.appendChild(tx); c.appendChild(top); c.setAttribute('role', 'listitem');
         var nt = el('div', 'note', ''); c.appendChild(nt); righe[p.barcode] = { card: c, nt: nt };
         cb.addEventListener('change', function () { sel[p.barcode] = cb.checked; conta(); });
         elenco.appendChild(c);
       });
-      if (!lista.length) elenco.appendChild(el('p', 'empty', 'Niente da condividere per ora.'));
+      if (!lista.length) { elenco.removeAttribute('role'); elenco.appendChild(el('p', 'empty', 'Niente da condividere per ora.')); }
       else box.insertBefore(barra, elenco);   // barra fissa in alto, sempre a portata di dito
       tutti.addEventListener('click', function () {
         var pr = lista.filter(pronto); var tutto = pr.some(function (p) { return !sel[p.barcode]; });
@@ -1980,7 +2056,7 @@
     if (!list.length) return;
     var h = el('h3', 'sez', 'Open Food Facts · differenze (' + list.length + ')'); box.appendChild(h);
     box.appendChild(el('p', 'm oc-intro', 'Controlla le schede e scegli per ogni voce: «Usa OFF» allinea il tuo foglio, «Lascia» non cambia niente, «Invia il mio» manda il tuo dato dove OFF è vuoto. In fondo premi una sola volta «Applica le scelte»: lavoro in background.'));
-    var schede = [];
+    var schede = [], lstC = el('div', 'hs-lista'); lstC.setAttribute('role', 'list'); box.appendChild(lstC);
     function dopoApplica() { azzeraCache(); setTimeout(function () { aggiornaConteggi(true); loadOffConf(); }, 8000); setTimeout(function () { aggiornaConteggi(true); loadOffConf(); }, 30000); }
     list.forEach(function (sc) {
       var c = el('article', 'card oc'), scelte = {}, ctrl = {};
@@ -1993,7 +2069,7 @@
         [['Il tuo foglio', v.nostro], ['Open Food Facts', v.off]].forEach(function (x) {
           var col = el('div', 'oc-col'); col.appendChild(el('small', '', x[0]));
           var t = el('div', 'oc-val' + (x[1] ? '' : ' vuoto'), x[1] || '— vuoto —');
-          if (x[1]) { t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', 'false'); t.addEventListener('click', function () { var a = t.classList.toggle('aperto'); t.setAttribute('aria-expanded', String(a)); }); }
+          if (x[1]) { t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', 'false'); t.setAttribute('aria-label', x[0] + ': ' + x[1]); var tgl = function () { var a = t.classList.toggle('aperto'); t.setAttribute('aria-expanded', String(a)); }; t.addEventListener('click', tgl); t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(); } }); }
           col.appendChild(t); due.appendChild(col);
         });
         riga.appendChild(due);
@@ -2018,7 +2094,7 @@
         clearTimeout(armato); armato = 0; no.disabled = true;
         api('POST', 'api/off/confronti/ignora', { barcode: sc.barcode }).then(function () { toast('Fatto: non verrà più proposto.'); aggiornaConteggi(true); loadOffConf(); }).catch(function (e) { toast('Non riuscito: ' + e.message, true); no.disabled = !!st.ro; });
       });
-      box.appendChild(c);
+      c.setAttribute('role', 'listitem'); lstC.appendChild(c);
     });
     // un'unica applicazione per tutte le schede, con le scelte fatte su ciascuna
     var barra = el('div', 'offbar oc-bar'), tutte = el('button', 'btn primary', 'Applica le scelte (' + list.length + ')');
@@ -2038,13 +2114,16 @@
     var box = $('scad-list'); box.textContent = ''; st.ns = list.length; aggiornaDaFare();
     if (!list.length) return;
     box.appendChild(el('h3', 'sez', 'Scadenze (' + list.length + ')'));
+    var lst = el('div', 'hs-lista'); lst.setAttribute('role', 'list'); box.appendChild(lst);
     list.forEach(function (s) {
       var c = el('article', 'card scad ' + (s.giorni < 0 ? 'scaduto' : s.giorni <= 2 ? 'urgente' : '')); c.tabIndex = 0; c.setAttribute('role', 'button');
       var quando = s.giorni < 0 ? 'scaduto da ' + (-s.giorni) + (s.giorni === -1 ? ' giorno' : ' giorni') : s.giorni === 0 ? 'scade oggi' : s.giorni === 1 ? 'scade domani' : 'scade tra ' + s.giorni + ' giorni';
-      c.appendChild(el('h2', '', (s.giorni < 0 ? '⛔ ' : s.giorni <= 2 ? '⚠️ ' : '⏳ ') + s.nome));
+      var h2 = el('h2', ''), em = el('span', '', (s.giorni < 0 ? '⛔ ' : s.giorni <= 2 ? '⚠️ ' : '⏳ ')); em.setAttribute('aria-hidden', 'true'); h2.appendChild(em); h2.appendChild(document.createTextNode(s.nome)); c.appendChild(h2);
       c.appendChild(el('div', 'why', quando + ' (' + s.scadenza + ') · ' + s.qta + ' pz · ' + s.luogo));
+      c.setAttribute('aria-label', s.nome + ', ' + quando + ', ' + s.qta + ' pz, ' + s.luogo + '. Apre la scheda');
       c.addEventListener('click', function () { openScheda(s.barcode); });
-      box.appendChild(c);
+      c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openScheda(s.barcode); } });
+      var li = el('div', 'hs-li'); li.setAttribute('role', 'listitem'); li.appendChild(c); lst.appendChild(li);
     });
   }
   function renderBozze(list) {
@@ -2056,9 +2135,10 @@
     }
     if (list.length) box.appendChild(el('h3', 'sez', 'Da inserire (' + list.length + ')'));
     if (!list.length) return;
+    var lstB = el('div', 'hs-lista'); lstB.setAttribute('role', 'list'); box.appendChild(lstB);
     list.forEach(function (b) {
-      var c = el('article', 'card');
-      c.appendChild(el('h2', '', b.nome || ('Codice ' + b.barcode)));
+      var c = el('article', 'card'), h2b = el('h2', '', b.nome || ('Codice ' + b.barcode)); h2b.id = 'bz-' + b.id; c.setAttribute('aria-labelledby', h2b.id);
+      c.appendChild(h2b);
       c.appendChild(el('div', 'm', 'Codice ' + b.barcode + ' · ' + b.movimento + ' ' + b.quantita + ' a ' + b.location + (b.fonte ? ' · ' + b.fonte : '')));
       if (b.nota) c.appendChild(el('div', 'why', b.nota));
       if (b.foto) { var a = el('a', 'm', 'Apri la foto'); a.href = b.foto; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a); }
@@ -2068,7 +2148,7 @@
       function campi() { return { nome: nome.value.trim(), marca: marca.value.trim(), confezione: conf.value.trim(), categoria: f.cat.value, sottocategoria: f.sot.value, tipo: f.tipo.value.trim() }; }
       var bt = el('div', 'btns'), cerca = el('button', 'btn', 'Cerca e suggerisci'), salva = el('button', 'btn', 'Salva bozza'),
         ok = el('button', 'btn ok', "Aggiungi all'inventario"), no = el('button', 'btn bad', 'Scarta');
-      [cerca, salva, ok, no].forEach(function (x) { x.type = 'button'; bt.appendChild(x); });
+      [ok, cerca, salva, no].forEach(function (x) { x.type = 'button'; bt.appendChild(x); });   // l'azione principale per prima, anche per VoiceOver
       ok.disabled = salva.disabled = no.disabled = st.ro;
       var base = 'api/bozze/' + encodeURIComponent(b.id) + '/';
       function blocca(v) { [cerca, salva, ok, no].forEach(function (x) { x.disabled = v || (st.ro && x !== cerca); }); }
@@ -2107,8 +2187,9 @@
         if (mancante) { if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* ok */ } } toast('Completa prima i campi.', true); try { mancante.scrollIntoView({ block: 'center' }); mancante.focus(); } catch (e) { /* ok */ } return; }
         if (!ok.disabled) ok.click();
       }
-      box.appendChild(swipeRiga(c, { right: { label: '＋ Aggiungi all\'inventario', ok: function () { return !st.ro; }, fn: aggiungiSwipe },
-                                     left: { label: 'Scarta', ok: function () { return !no.disabled; }, conferma: 'Scarto «' + (b.nome || b.barcode) + '»…', fn: function () { if (!no.disabled) no.click(); } } }));
+      var liB = swipeRiga(c, { right: { label: '＋ Aggiungi all\'inventario', ok: function () { return !st.ro; }, fn: aggiungiSwipe },
+                               left: { label: 'Scarta', ok: function () { return !no.disabled; }, conferma: 'Scarto «' + (b.nome || b.barcode) + '»…', fn: function () { if (!no.disabled) no.click(); } } });
+      liB.setAttribute('role', 'listitem'); lstB.appendChild(liB);   // i gesti hanno anche i pulsanti veri «Aggiungi all'inventario» e «Scarta»
     });
   }
 
@@ -2122,9 +2203,11 @@
     st.na = list.length; aggiornaDaFare();
     if (list.length) box.appendChild(el('h3', 'sez', 'Proposte AI da approvare (' + list.length + ')'));
     if (!list.length) return;
+    var lstA = el('div', 'hs-lista'); lstA.setAttribute('role', 'list'); box.appendChild(lstA);
+    var h3a = box.querySelector('h3.sez'); if (h3a) h3a.setAttribute('aria-live', 'polite');   // il contatore si aggiorna quando si approva
     list.forEach(function (a) {
       var c = el('article', 'card'), pd = function (cls, k, v) { var r = el('div', 'pd ' + cls); r.appendChild(el('div', 'k', k)); r.appendChild(el('div', 'v', v)); return r; };
-      c.appendChild(el('h2', '', a.titolo + (a.sicurezza != null ? ' · sicura al ' + a.sicurezza + '%' : '')));
+      var h2a = el('h2', '', a.titolo + (a.sicurezza != null ? ' · sicura al ' + a.sicurezza + '%' : '')); h2a.id = 'ap-' + a.id; c.setAttribute('aria-labelledby', h2a.id); c.appendChild(h2a);
       if (a.prima) c.appendChild(pd('prima', 'ATTUALE', a.prima));
       c.appendChild(pd('dopo', 'NUOVO', a.dopo));
       if (a.motivo) c.appendChild(el('div', 'why', a.motivo));
@@ -2166,12 +2249,30 @@
       no.addEventListener('click', function () { invia('RIFIUTA', {}, 'Rifiutata.'); });
       c.appendChild(bt);
       if (a.genere === 'R' && a.info) ok.disabled = false;
-      box.appendChild(swipeRiga(c, {
+      var liA = swipeRiga(c, {
         right: { label: '✓ Approva', ok: function () { return !ok.disabled; }, prima: valido, conferma: 'Approvo «' + a.titolo + '»…', fn: function () { if (a.genere === 'R' && a.info) { invia('RIFIUTA', {}, 'Fatto.'); return; } if (!ok.disabled) invia('APPROVA', leggi(), a.genere === 'R' ? 'Fatto.' : 'Approvata.'); } },
-        left: { label: 'Rifiuta', ok: function () { return !no.disabled; }, conferma: 'Rifiuto «' + a.titolo + '»…', fn: function () { if (!no.disabled) no.click(); } } }));
+        left: { label: 'Rifiuta', ok: function () { return !no.disabled; }, conferma: 'Rifiuto «' + a.titolo + '»…', fn: function () { if (!no.disabled) no.click(); } } });
+      liA.setAttribute('role', 'listitem'); lstA.appendChild(liA);   // anche qui i gesti hanno i pulsanti veri Approva / Rifiuta
     });
   }
 
+  /* Accessibilità delle note di Da fare / Condividi / Spesa: «status» (cortesia) e «alert» quando è un errore o un avviso. */
+  (function hsNote() {
+    if (!window.MutationObserver) return;
+    function ruolo(n) { var r = n.classList.contains('warn') ? 'alert' : 'status'; if (n.getAttribute('role') !== r) n.setAttribute('role', r); }
+    var mo = new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === 'attributes') { if (m.target.classList.contains('note')) ruolo(m.target); return; }
+        Array.prototype.forEach.call(m.addedNodes, function (n) {
+          if (n.nodeType !== 1) return;
+          function vuota(x) { if (!x.textContent) ruolo(x); }   // solo le note nate vuote, riempite poi: le note fisse non vengono rilette ogni volta
+          if (n.classList.contains('note')) vuota(n);
+          Array.prototype.forEach.call(n.querySelectorAll('.note'), vuota);
+        });
+      });
+    });
+    ['v-spesa', 'v-bozze', 'v-off'].forEach(function (id) { var v = document.getElementById(id); if (v) mo.observe(v, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
+  })();
 
   /* ---------- scorrimento sulla barra in basso: cambia pagina ---------- */
   function navInd(extra, anim) {   // indicatore sotto la scheda attiva (come la tab bar di iOS): segue il dito durante lo swipe
@@ -2382,6 +2483,7 @@
     $('bc').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); lookup().then(function () { (st.known === false ? $('pr') : $('save')).focus(); }); } });
     $('prod-tipo').addEventListener('click', function () { prodTipo = ''; renderProd(); });
     $('imp-btn').addEventListener('click', function () { show('imp'); });
+    $('back').addEventListener('click', function () { show($('back').dataset.dest || 'imp'); });
     $('bc').addEventListener('input', function () { clearTimeout(dbt); setKnown(null); if (/^\d{8,24}$/.test($('bc').value.trim()) || isPers($('bc').value.trim().toUpperCase())) dbt = setTimeout(lookup, 450); });
     $('bc').addEventListener('change', lookup);
     $('scad-foto').addEventListener('click', function () { $('scad-file').click(); });

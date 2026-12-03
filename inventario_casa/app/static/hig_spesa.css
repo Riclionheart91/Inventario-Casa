@@ -1,0 +1,145 @@
+/* HIG spesa: stili dell'allineamento iOS di «Spesa», «Da fare» e «Condividi su Open Food Facts».
+ * Corpi testo in rem (Dynamic Type): nessun font-size in px (solo max(16px,1rem) per i campi, come le altre schermate).
+ * Nessuna altezza fissa che tagli il testo: si usa min-height. Area di tocco >= 44 px, aspetto compatto lasciato com'e
+ * (bordo trasparente + background-clip). Colori solo da variabili semantiche (chiaro/scuro). Selettori con ID per prevalere
+ * su ios.css / ios2.css / tema.css senza toccarli. */
+
+/* ---------- comuni: stato vuoto, intestazioni di sezione, caselle di spunta ---------- */
+#v-spesa .empty,#v-bozze .empty,#v-off .empty{color:var(--tx2,var(--mut));text-align:center;font-size:calc(15/17*1rem);line-height:1.4;margin:48px 16px 24px}
+#v-bozze h3.sez,#v-off h3.sez{margin:24px 16px 8px;font-size:calc(13/17*1rem);font-weight:400;line-height:1.3;letter-spacing:0;color:var(--tx2,var(--mut));text-transform:uppercase}
+.sp-chk,.hs-chk{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sp-chk input,.hs-chk input{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:none;width:24px;height:24px;margin:0;border-radius:50%;border:1.5px solid var(--mut);background:transparent center/14px 14px no-repeat;cursor:pointer;accent-color:var(--acc)}
+.sp-chk input:checked,.hs-chk input:checked{background-color:var(--acc);border-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.4l3 3 6-6.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.sp-chk input:focus-visible,.hs-chk input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* ---------- Spesa ---------- */
+#v-spesa .stk{top:0;margin:0 -16px 8px;padding:4px 16px 4px}
+#v-spesa .chips,#v-off .chips{display:flex;flex-wrap:wrap;gap:0 8px;margin:0}
+#v-spesa .chip,#v-off .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0 solid transparent;border-width:5px 0;background-clip:padding-box;border-radius:22px;font-size:calc(15/17*1rem);line-height:1.2;color:var(--tx)}
+#v-spesa .chip[aria-pressed=true],#v-off .chip[aria-pressed=true]{color:#fff;font-weight:600}
+#v-spesa .sp-ios,#v-spesa .sp-ripr{display:flex;width:100%;min-height:50px;margin:8px 0 0;padding:8px 16px;border-radius:12px;background:var(--s1);color:var(--acc);font-size:calc(17/17*1rem);font-weight:400;line-height:1.25;text-align:center}
+#v-spesa .sp-nota{margin:8px 16px 8px;font-size:calc(13/17*1rem);line-height:1.35;color:var(--tx2,var(--mut))}
+#v-spesa details.g{margin:0 0 8px;border:0}
+#v-spesa details.g>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 16px 6px;border:0;color:var(--tx2,var(--mut));font-size:calc(13/17*1rem);font-weight:400;letter-spacing:0;text-transform:uppercase;list-style:none;cursor:pointer}
+#v-spesa details.g>summary::-webkit-details-marker{display:none}
+#v-spesa details.g>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+#v-spesa details.g[open]>summary::after{transform:rotate(45deg)}
+#v-spesa details.g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:10px}
+#v-spesa .sp-list{background:var(--s1);border-radius:12px;overflow:hidden}
+#v-spesa .sp-list>.sw{margin:0;border-radius:0}
+#v-spesa .sp-list .sw-fg,#v-spesa .sp-list .sp-row{background:var(--s1)}
+#v-spesa .sp-row{display:grid;grid-template-columns:44px 40px minmax(0,1fr) 44px 44px;align-items:center;column-gap:8px;row-gap:2px;min-height:60px;padding:8px 8px 8px 6px;border:0;position:relative}
+#v-spesa .sp-row::after{content:"";position:absolute;left:58px;right:0;bottom:0;border-bottom:.5px solid var(--sep)}
+#v-spesa .sp-list>.sw:last-child .sp-row::after{display:none}
+#v-spesa .sp-row .sp-chk{grid-area:1/1/3/2}
+#v-spesa .sp-row .th{grid-area:1/2/3/3;width:40px;height:40px;border-radius:8px;overflow:hidden;background:var(--s3)}
+#v-spesa .sp-row .th img{width:100%;height:100%;object-fit:cover}
+#v-spesa .sp-row .n{grid-area:1/3;align-self:end;min-width:0}
+#v-spesa .sp-row .n b{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:calc(17/17*1rem);font-weight:400;line-height:1.25;color:var(--tx)}
+#v-spesa .sp-row .n span{display:block;font-size:calc(13/17*1rem);line-height:1.3;color:var(--tx2,var(--mut))}
+#v-spesa .sp-row .sp-q{grid-area:2/3;justify-self:start;align-self:start;margin-top:2px;padding:2px 9px;font-size:calc(13/17*1rem);line-height:1.3}
+#v-spesa .sp-row .sp-plus,#v-spesa .sp-row .sp-x{align-self:center;width:44px;min-width:44px;height:auto;min-height:44px;padding:0;border:0 solid transparent;border-width:6px 4px;background:var(--s3);background-clip:padding-box;border-radius:18px;font-size:calc(15/17*1rem);font-weight:600;line-height:1;cursor:pointer}
+#v-spesa .sp-row .sp-plus{grid-area:1/4/3/5;color:var(--acc)}
+#v-spesa .sp-row .sp-x{grid-area:1/5/3/6;color:var(--tx2,var(--mut));font-weight:400}
+#v-spesa .sp-row .sp-plus:disabled{opacity:.4;cursor:default}
+#v-spesa .sp-row.done{opacity:1}
+#v-spesa .sp-row.done .n b{color:var(--tx2,var(--mut));text-decoration:line-through}
+#v-spesa .sp-row.done .th{opacity:.6}
+
+/* ---------- Da fare e Condividi: schede come blocchi raggruppati ---------- */
+#v-bozze .hs-lista{display:flex;flex-direction:column;gap:16px}
+#v-bozze .hs-lista>.sw{margin:0;border-radius:12px}
+#v-bozze .card,#v-off .card{margin:0;padding:16px;gap:8px;border:0;border-radius:12px;background:var(--s1)}
+#v-bozze .hs-lista>.sw .card.sw-fg{background:var(--s1);border-radius:12px}
+#v-bozze .card h2,#v-off .card h2{margin:0;font-size:calc(17/17*1rem);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+#v-bozze .card .m,#v-off .card .m,#v-bozze .card .why{margin:0;font-size:calc(15/17*1rem);line-height:1.35;color:var(--tx2,var(--mut));overflow-wrap:anywhere}
+#v-bozze .card a.m{display:inline-flex;align-items:center;align-self:flex-start;min-height:44px;color:var(--acc);font-size:calc(17/17*1rem)}
+#v-bozze .card .pd{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:calc(15/17*1rem);line-height:1.35}
+#v-bozze .card .pd .k{flex:none;width:auto;min-width:5.5em;font-size:calc(12/17*1rem);font-weight:600;letter-spacing:.02em;color:var(--tx2,var(--mut))}
+#v-bozze .card .pd.dopo .k{color:var(--acc)}
+#v-bozze .card .pd .v{flex:1 1 8em;min-width:0;overflow-wrap:anywhere}
+#v-bozze .prodgen{margin:0;padding:12px;border-radius:10px;background:var(--s3);font-size:calc(15/17*1rem)}
+#v-bozze .prodgen .k{font-size:calc(12/17*1rem);font-weight:600;letter-spacing:.02em;opacity:1;color:var(--tx2,var(--mut));margin-bottom:4px}
+#v-bozze .card.scad{cursor:pointer;gap:2px;min-height:44px;padding:12px 16px}
+#v-bozze .card.scad .why{font-size:calc(15/17*1rem)}
+#v-bozze .card.scad.scaduto .why{color:var(--bad)}
+#v-bozze .card.scad.urgente .why{color:var(--warn)}
+#v-bozze .card.scad:focus-visible,#off-conf .oc-val:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#scad-list .hs-lista{gap:8px}
+/* moduli di correzione: etichette sopra, controlli nativi >= 44 */
+#v-bozze .fld{display:flex;flex-direction:column;gap:4px;margin:4px 0 0}
+#v-bozze .fld>span{margin:0;padding:0 4px;font-size:calc(13/17*1rem);line-height:1.3;color:var(--tx2,var(--mut))}
+#v-bozze .fld input,#v-bozze .fld select,#v-bozze .card input[type=text],#v-bozze .card select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;padding:10px 12px;border:0;border-radius:10px;background:var(--s3);color:var(--tx);font-size:max(16px,1rem);line-height:1.3}
+#v-bozze .edit{margin:4px 0 0}
+#v-bozze .edit .stp{display:flex;align-items:center;gap:8px}
+#v-bozze .edit .stp .sq{flex:none;width:44px;height:44px;min-width:44px}
+#v-bozze .edit .stp input{text-align:center}
+/* azioni: la principale piena (accento), le altre secondarie */
+#v-bozze .btns,#off-conf .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#v-bozze .btns .btn,#off-conf .btns .btn{flex:1 1 40%;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:var(--s3);color:var(--acc);font-size:calc(17/17*1rem);font-weight:400;line-height:1.2;text-align:center;white-space:normal}
+#v-bozze .btns .btn.ok{flex-basis:100%;background:var(--acc);color:#fff;font-weight:600}
+#v-bozze .btns .btn.bad,#off-conf .btns .btn.bad{background:var(--s3);color:var(--bad)}
+#bozze-list .btns .btn.bad{flex-basis:100%}
+#v-bozze .btns .btn:disabled,#off-conf .btns .btn:disabled{opacity:.4}
+#v-bozze .btns .btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#v-bozze .note,#v-off .note{margin:0;font-size:calc(13/17*1rem);line-height:1.35}
+
+/* differenze con Open Food Facts */
+#off-conf .oc-intro{margin:0 16px 12px;font-size:calc(13/17*1rem);line-height:1.35;color:var(--tx2,var(--mut))}
+#off-conf .oc-nome{display:flex;align-items:center;min-height:44px;font-size:calc(17/17*1rem);font-weight:600;line-height:1.3;color:var(--tx);overflow-wrap:anywhere}
+#off-conf .oc-voce{gap:8px;padding-top:12px;border-top:.5px solid var(--sep)}
+#off-conf .oc-et{font-size:calc(13/17*1rem);font-weight:600;color:var(--acc)}
+#off-conf .oc-due{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+#off-conf .oc-col{gap:0;padding:0;border-radius:10px;background:var(--s3)}
+#off-conf .oc-col small{padding:8px 12px 0;font-size:calc(12/17*1rem);color:var(--tx2,var(--mut))}
+#off-conf .oc-val{min-height:44px;padding:2px 12px 10px;font-size:calc(15/17*1rem);line-height:1.35}
+#off-conf .oc-seg button{min-height:44px;height:auto;padding:6px 8px;font-size:calc(15/17*1rem);line-height:1.2}
+#off-conf .oc .btns .btn{flex:1 1 100%}
+#v-bozze .oc-bar{padding:8px;border-radius:14px}
+#v-bozze .oc-bar .btn{min-height:50px;font-size:calc(17/17*1rem);font-weight:600;color:#fff;background:var(--acc)}
+#v-bozze .oc-bar .btn:disabled{opacity:.4}
+
+/* ---------- Condividi su Open Food Facts ---------- */
+#v-off .offbar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-radius:14px;margin:0 0 12px}
+#v-off .offbar .btn{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;font-size:calc(15/17*1rem);font-weight:500;letter-spacing:0;line-height:1.2;white-space:nowrap}
+#v-off .offbar .btn.primary{flex:1 1 auto;color:#fff;background:var(--acc)}
+#v-off .offbar .btn.bad{flex:1 1 auto;background:var(--s3);color:var(--bad)}
+#v-off .offbar .btn:disabled{opacity:.4}
+#v-off .card p.m{margin:0 0 4px}
+#v-off .card>.btn,#v-off .offnasc>.btn{width:100%;min-height:50px;border-radius:12px;font-size:calc(17/17*1rem);font-weight:400;margin-top:8px;padding:8px 16px;line-height:1.25}
+#v-off .offnasc>.btn.ghost{background:var(--s1)}
+#v-off .offlist{display:flex;flex-direction:column;gap:0;margin:0;padding:0;background:var(--s1);border-radius:12px;overflow:hidden}
+#v-off .offlist>.empty{margin:32px 16px}
+#v-off .offlist:has(>.empty){background:transparent}
+#v-off .offlist .offcard{position:relative;margin:0;padding:8px 16px 8px 6px;border-radius:0;background:var(--s1);box-shadow:none}
+#v-off .offlist .offcard::after{content:"";position:absolute;left:58px;right:0;bottom:0;border-bottom:.5px solid var(--sep)}
+#v-off .offlist .offcard:last-child::after{display:none}
+#v-off .offrow{display:flex;align-items:flex-start;gap:8px;cursor:default}
+#v-off .offrow .hs-chk{margin-top:6px}
+#v-off .offrow .th{width:44px;height:44px;margin-top:6px;border-radius:8px;overflow:hidden;background:var(--s3)}
+#v-off .offtx{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;padding:0 0 6px}
+#v-off .offname{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0;color:var(--tx);font-size:calc(17/17*1rem);font-weight:600;line-height:1.25;text-decoration:none;overflow-wrap:anywhere;white-space:normal}
+#v-off .offname::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 4px;border-right:2px solid var(--mani,var(--mut));border-top:2px solid var(--mani,var(--mut));transform:rotate(45deg)}
+#v-off .offname:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+#v-off .offtx .m{font-size:calc(15/17*1rem);color:var(--tx2,var(--mut))}
+#v-off .offbadges{gap:6px;margin-top:4px}
+#v-off .offbadges .badge{font-size:calc(12/17*1rem);line-height:1.3;padding:2px 8px}
+#v-off .offcard .note{margin:0 0 4px 52px}
+#v-off .nascosto{display:flex;align-items:center;gap:12px;margin-top:8px;padding:8px 16px}
+#v-off .nascosto .btn{flex:none;min-height:44px;padding:0 16px;margin:0;width:auto;font-size:calc(15/17*1rem)}
+
+/* ---------- movimento ridotto e contrasto maggiore ---------- */
+@media (prefers-reduced-motion:reduce){
+  #v-spesa details.g>summary::after{transition:none}
+  #appr article,#bozze-list article,.btn:active{transition:none!important;transform:none!important}
+}
+@media (prefers-contrast:more){
+  #v-spesa .sp-list,#v-bozze .card,#v-off .card,#v-off .offlist,#v-spesa .sp-ios,#v-spesa .sp-ripr{outline:1px solid var(--tx2,var(--mut));outline-offset:-1px}
+  #v-spesa .chip,#v-off .chip{border-color:transparent}
+  #v-spesa .chip:not([aria-pressed=true]),#v-off .chip:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--tx2,var(--mut))}
+  #v-spesa .sp-row::after,#v-off .offlist .offcard::after{border-bottom:1px solid var(--tx2,var(--mut))}
+  #v-spesa .sp-plus,#v-spesa .sp-x,#v-bozze .btns .btn,#off-conf .btns .btn,#v-off .offbar .btn{box-shadow:inset 0 0 0 1px currentColor}
+  #v-spesa .sp-chk input,#v-off .hs-chk input{border-width:2px;border-color:var(--tx)}
+  #v-bozze .fld input,#v-bozze .fld select{outline:1px solid var(--tx2,var(--mut));outline-offset:-1px}
+  #v-off .offname,#off-conf .oc-nome{text-decoration:underline}
+}
