@@ -41,7 +41,7 @@
     var nx = el('p', 'note', ''), be = el('button', 'btn', 'Esporta in CSV'); be.type = 'button';
     be.addEventListener('click', function () {
       be.disabled = true; ctx.note(nx, 'Preparo il file…');
-      fetch('./api/esporta.csv').then(function (r) {
+      (window.INV_FETCH || fetch)('./api/esporta.csv').then(function (r) {
         if (!r.ok) throw new Error('errore ' + r.status);
         var nome = 'inventario.csv', cd = r.headers.get('Content-Disposition') || '', m = /filename="([^"]+)"/.exec(cd); if (m) nome = m[1];
         return r.blob().then(function (b) { return [b, nome]; });

@@ -119,6 +119,10 @@
     if (Array.isArray(d)) d = d.map(function (x) { return x && x.msg ? ((x.loc || []).slice(1).join('.') + ' ' + x.msg).trim() : String(x); }).join('; ');
     return (d && typeof d === 'object') ? JSON.stringify(d) : (d || ('Errore ' + st));
   }
+  /* Punto unico della rete. Di norma e fetch verso lo stesso indirizzo; la versione su Pages (trasporto.js) imposta window.INV_RETE,
+     una funzione con la stessa firma di fetch(url, opzioni) che restituisce una Response, e le chiamate passano da Home Assistant. */
+  function rete(url, opt) { return (window.INV_RETE || window.fetch.bind(window))(url, opt); }
+  window.INV_FETCH = rete;
   function api(method, path, body, raw, form) {
     if (MOCK && method !== 'GET') (window.__log = window.__log || []).push([method, path, body]);
     if (MOCK) return new Promise(function (res, rej) { setTimeout(function () { try { res(mockApi(method, path, raw ? null : body)); } catch (e) { rej(e); } }, 120); });
@@ -126,7 +130,7 @@
     if (form) opt.body = form;
     if (raw) { opt.body = raw; opt.headers['Content-Type'] = raw.type || 'application/octet-stream'; }
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
-    return fetch('./' + path, opt).then(function (r) {
+    return rete('./' + path, opt).then(function (r) {
       if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(errTesto(j, r.status)); });
       return r.json();
     });
