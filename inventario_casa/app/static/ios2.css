@@ -317,14 +317,17 @@ html{background:var(--bg)}html:not([data-testo=piccolo]):not([data-testo=grande]
   #app{position:fixed;inset:0;height:auto;max-width:none;margin:0;width:100%}
 }
 
-/* barra delle sezioni appoggiata al bordo inferiore su telefono (non piu capsula flottante) */
+/* barra a capsula come Apple Musica: sempre dentro lo schermo, vicina al bordo basso (poco sopra la linea di Home) */
+:root{--nbot:max(8px,calc(env(safe-area-inset-bottom) - 12px))}
 @media (max-width:743px),(max-height:599px){
-  nav{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border-width:.5px 0 0 0!important;box-shadow:none!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;background:var(--bar)!important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
-  nav button{min-height:50px;border-radius:12px}
-  main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  #ctrl-list{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-  #undo{bottom:calc(76px + env(safe-area-inset-bottom))}
-  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-  .oc-bar{bottom:calc(76px + env(safe-area-inset-bottom))}
-  .fab:not([hidden]){bottom:calc(76px + env(safe-area-inset-bottom))}
+  nav{left:22px!important;right:22px!important;bottom:var(--nbot)!important;border-radius:32px!important;border-width:.5px!important;padding:5px!important;box-shadow:none!important}
+  nav button{min-height:52px;border-radius:26px}
+  main{padding-bottom:calc(var(--nbot) + 92px)}
+  #ctrl-list{padding-bottom:calc(var(--nbot) + 110px)}
+  #undo{bottom:calc(var(--nbot) + 76px)}
+  #toast{bottom:calc(var(--nbot) + 84px)}
+  .oc-bar{bottom:calc(var(--nbot) + 76px)}
+  .fab:not([hidden]){bottom:calc(var(--nbot) + 76px)}
 }
+/* iPhone: un campo di testo sotto i 16 px fa ingrandire la pagina del 14% e in modalita Home non torna piu indietro (tutto tagliato a destra) */
+input,select,textarea{font-size:16px!important}

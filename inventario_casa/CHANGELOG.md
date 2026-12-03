@@ -4,6 +4,10 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.37.4
+- **Niente più pagina ingrandita e tagliata a destra su iPhone:** iOS ingrandiva la pagina del 14% quando si toccava un campo con testo piccolo e in modalità Home non tornava indietro. Ora i campi sono a 16 px e l'ingrandimento automatico è bloccato.
+- **Barra delle sezioni a capsula come in Apple Musica:** sempre dentro lo schermo, con un margine ai lati e abbassata, poco sopra la linea di Home (la 0.37.3, a tutta larghezza, è sostituita).
+
 ## 0.37.3
 - **Barra delle sezioni appoggiata al bordo inferiore** del telefono, a tutta larghezza (non più una capsula staccata); pulsante «+», avvisi e fondo delle liste sono stati riposizionati di conseguenza.
 
