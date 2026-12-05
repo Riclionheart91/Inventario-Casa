@@ -340,6 +340,7 @@ prova('state_diverso_rifiutato', async () => {
 });
 prova('esci_cancella_indirizzo_e_gettoni', async () => {
   const t = nuovo({ storage: base(), search: '?esci=1' });
+  await new Promise((r) => setTimeout(r, 20));   // l'avvio attende il ripristino dalla copia di sicurezza
   uguali([t.mem.has('inv_ha_url'), t.mem.has('inv_ha_tok'), t.sb.INV_TRASPORTO.stato().fase], [false, false, 'indirizzo']);
 });
 prova('nessun_dato_va_altrove_che_a_ha', async () => {

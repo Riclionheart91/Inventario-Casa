@@ -121,7 +121,7 @@
           salva({ access: d.access_token, refresh: t.refresh, scade: adesso() + (d.expires_in || 1800) * 1000 });
           return d.access_token;
         }, function (e) {
-          if (e.stato === 400 || e.stato === 401 || e.stato === 403) { salva(null); e.accessoScaduto = true; }   // revocato: si rifa' il login
+          if (e.stato === 400) { salva(null); e.accessoScaduto = true; }   // revocato davvero (invalid_grant): si rifa' il login. Altri errori (rete, proxy 401/403, 5xx) non cancellano l'accesso
           throw e;
         });
       },
@@ -350,7 +350,41 @@
   root.INV_TRASPORTO = API;
   if (!(root.localStorage && root.location && root.WebSocket && root.Response)) return;
 
-  var storage = root.localStorage;
+  var ls = root.localStorage;
+  /* iOS puo svuotare il localStorage (poco spazio, lunga inattivita): gettone e indirizzo vengono copiati anche in IndexedDB e,
+     se nel localStorage mancano, ripristinati all'avvio. Si chiede inoltre al browser di non cancellare i dati dell'app. */
+  try { if (root.navigator && root.navigator.storage && root.navigator.storage.persist) root.navigator.storage.persist(); } catch (e) { /* ok */ }
+  function idb(op, k, v) {
+    return new Promise(function (ok) {
+      try {
+        if (!root.indexedDB) return ok(null);
+        var r = root.indexedDB.open('invAutorizzazioni', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('k'); };
+        r.onerror = function () { ok(null); };
+        r.onsuccess = function () {
+          try {
+            var tx = r.result.transaction('k', op === 'get' ? 'readonly' : 'readwrite'), os = tx.objectStore('k');
+            var q = op === 'get' ? os.get(k) : op === 'set' ? os.put(v, k) : os.delete(k);
+            tx.oncomplete = function () { ok(op === 'get' ? q.result : true); r.result.close(); };
+            tx.onerror = function () { ok(null); };
+          } catch (e) { ok(null); }
+        };
+      } catch (e) { ok(null); }
+    });
+  }
+  var storage = {
+    getItem: function (k) { return ls.getItem(k); },
+    setItem: function (k, v) { ls.setItem(k, v); if (k === K_TOK || k === K_URL) idb('set', k, v); },
+    removeItem: function (k) { ls.removeItem(k); if (k === K_TOK || k === K_URL) idb('del', k); }
+  };
+  var ripristino = Promise.all([idb('get', K_TOK), idb('get', K_URL)]).then(function (r) {
+    try {
+      if (r[0] && !ls.getItem(K_TOK)) ls.setItem(K_TOK, r[0]);
+      if (r[1] && !ls.getItem(K_URL)) ls.setItem(K_URL, r[1]);
+    } catch (e) { /* ok */ }
+    // copia anche nel verso opposto: se nel localStorage c'e qualcosa che manca nella copia, la si aggiorna
+    try { if (ls.getItem(K_TOK) && !r[0]) idb('set', K_TOK, ls.getItem(K_TOK)); if (ls.getItem(K_URL) && !r[1]) idb('set', K_URL, ls.getItem(K_URL)); } catch (e2) { /* ok */ }
+  });
   var pagina = root.location.origin + root.location.pathname.replace(/[^/]*$/, '');   // cartella dell'app, senza ?code=...
   var indirizzo = null, stato = { fase: 'indirizzo', messaggio: '' }, ascoltatori = [], gate = null;
   var leggiUrl = function () { try { return storage.getItem(K_URL) || ''; } catch (e) { return ''; } };
@@ -359,9 +393,7 @@
     stato = { fase: fase, messaggio: messaggio || '' };
     ascoltatori.slice().forEach(function (f) { try { f(stato); } catch (e) { /* un ascoltatore guasto non ferma gli altri */ } });
   };
-  var n0 = normalizzaIndirizzo(leggiUrl());
-  indirizzo = n0.ok ? n0.url : '';
-
+  indirizzo = '';
   var auth = creaAuth({
     origine: function () { return indirizzo; }, pagina: pagina, storage: storage,
     fetchFn: function (u, opt) { return root.fetch(u, opt); },
@@ -385,6 +417,8 @@
   })();
 
   function pulisciUrl() { try { root.history.replaceState(null, '', pagina); } catch (e) { /* ok */ } }
+  function avvia() {
+  var n0 = normalizzaIndirizzo(leggiUrl()); indirizzo = n0.ok ? n0.url : '';
   var q = new root.URLSearchParams(root.location.search || '');
   if (q.get('esci') === '1') {
     auth.esci(); try { storage.removeItem(K_URL); } catch (e) { /* ok */ }
@@ -398,6 +432,9 @@
     });
   } else if (!auth.haToken()) imposta('login', '');
   else imposta('ok', '');
+  }
+  gate = ripristino.then(function () { gate = null; avvia(); return gate || ((!indirizzo || !auth.haToken()) ? new Promise(function () { /* senza accesso le richieste restano in attesa del login */ }) : null); });   // con un ritorno dal login (?code=) si aspetta anche quello
+
 
   root.INV_RETE = function (url, opt) { return T.rete(url, opt); };
   Object.assign(API, {

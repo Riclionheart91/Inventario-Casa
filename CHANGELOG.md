@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.3
+- **L'accesso a Home Assistant sulla versione Pages si ricorda meglio:** il gettone e l'indirizzo vengono copiati anche in IndexedDB e ripristinati se iOS svuota il localStorage; l'app chiede al telefono di non cancellare i suoi dati; un errore momentaneo (rete, proxy) non cancella più l'accesso, che si perde solo se Home Assistant lo ha davvero revocato.
+
 ## 0.38.2
 - **Barra in basso ancora più giù:** sull'iPhone con la linea di Home sta a circa 4 pt dal bordo (era 10). Pulsante «+», avvisi e fondo delle liste seguono.
 
