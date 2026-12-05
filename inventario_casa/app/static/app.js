@@ -836,10 +836,18 @@
     if (!ruota) { cv.width = w; cv.height = h; c.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); return; }
     cv.width = h; cv.height = w; c.setTransform(1, 0, 0, 1, 0, 0); c.translate(h, 0); c.rotate(Math.PI / 2); c.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
   }
+  /* Su iPhone ogni nuovo accesso alla fotocamera rifa la domanda del permesso: il flusso resta quindi aperto 90 secondi dopo
+     una scansione (le scansioni di fila non chiedono nulla) e poi viene rilasciato; si rilascia subito anche se l'app va in secondo piano. */
+  var keepTimer = null;
+  function rilasciaCamera() {
+    clearTimeout(keepTimer); keepTimer = null;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) rilasciaCamera(); });
   function stopScan() {
     clearInterval(scanTimer); scanTimer = null;
-    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     $('vid').srcObject = null; $('scanbox').hidden = true;
+    clearTimeout(keepTimer); if (stream) keepTimer = setTimeout(rilasciaCamera, 90000);
   }
   function isPers(c) { return /^PERS\d{9}$/.test(String(c || '')); }   // i miei codici: mai cercati online, scheda a mano
   function gotCode(txt) { var t = String(txt).trim().toUpperCase(); $('bc').value = isPers(t) ? t : (String(txt).replace(/\D/g, '') || txt); stopScan(); lookup(); }
@@ -849,7 +857,9 @@
     prep.then(function (Z) {
       var reader = Z ? zxReader(Z) : null, cv = document.createElement('canvas'), busy = false, fr = 0;
       if (useNative) detector = detector || new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'] });
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (s) {
+      clearTimeout(keepTimer);
+      var viva = stream && stream.getVideoTracks().some(function (t) { return t.readyState === 'live'; });
+      return (viva ? Promise.resolve(stream) : navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })).then(function (s) {
         stream = s; var v = $('vid'); v.srcObject = s; $('scanbox').hidden = false; v.play();
         try { var tr = s.getVideoTracks()[0]; if (tr && tr.applyConstraints) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) { /* ok */ }
         note($('hint'), 'Inquadra il codice a barre, tenendolo fermo e ben illuminato.', '');

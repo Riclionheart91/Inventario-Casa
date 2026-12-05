@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.4
+- **Fotocamera: meno richieste di permesso su iPhone.** Dopo una scansione il flusso della fotocamera resta aperto 90 secondi (poi si rilascia, e subito se l'app va in secondo piano): le scansioni di fila non rifanno la domanda.
+
 ## 0.38.3
 - **L'accesso a Home Assistant sulla versione Pages si ricorda meglio:** il gettone e l'indirizzo vengono copiati anche in IndexedDB e ripristinati se iOS svuota il localStorage; l'app chiede al telefono di non cancellare i suoi dati; un errore momentaneo (rete, proxy) non cancella più l'accesso, che si perde solo se Home Assistant lo ha davvero revocato.
 
