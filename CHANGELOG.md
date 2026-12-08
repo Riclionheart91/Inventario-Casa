@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.6
+- **«Applica le scelte» scorre con le schede:** non è più ancorato in basso ma sta alla fine dell'elenco delle differenze Open Food Facts, come ultima voce della pagina.
+
 ## 0.38.5
 - **«Applica le scelte» ben ancorato:** il pulsante in fondo alle differenze Open Food Facts restava a metà schermo, circa 100 pt sopra la barra delle sezioni. Ora si appoggia subito sopra la barra.
 

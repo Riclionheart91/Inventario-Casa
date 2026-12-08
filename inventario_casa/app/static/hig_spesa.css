@@ -143,3 +143,6 @@
   #v-bozze .fld input,#v-bozze .fld select{outline:1px solid var(--tx2,var(--mut));outline-offset:-1px}
   #v-off .offname,#off-conf .oc-nome{text-decoration:underline}
 }
+
+/* «Applica le scelte»: non resta ancorato, scorre con le schede e sta in fondo all'elenco (sopra la barra delle sezioni il margine di main lascia lo spazio) */
+.oc-bar,#v-bozze .oc-bar{position:static!important;margin:16px 0 8px!important}
