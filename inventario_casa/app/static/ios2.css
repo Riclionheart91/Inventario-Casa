@@ -326,7 +326,7 @@ html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
   #ctrl-list{padding-bottom:calc(var(--nbot) + 110px)}
   #undo{bottom:calc(var(--nbot) + 76px)}
   #toast{bottom:calc(var(--nbot) + 84px)}
-  .oc-bar{bottom:calc(var(--nbot) + 76px)}
+  .oc-bar{bottom:-16px}   /* sticky: l'offset si somma al padding-basso di main (nbot + 92px) → la barra sta a nbot + 76px dal bordo, sopra la barra delle sezioni */
   .fab:not([hidden]){bottom:calc(var(--nbot) + 76px)}
 }
 /* iPhone: un campo di testo sotto i 16 px fa ingrandire la pagina del 14% e in modalita Home non torna piu indietro (tutto tagliato a destra) */

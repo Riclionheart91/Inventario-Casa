@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.38.5
+- **«Applica le scelte» ben ancorato:** il pulsante in fondo alle differenze Open Food Facts restava a metà schermo, circa 100 pt sopra la barra delle sezioni. Ora si appoggia subito sopra la barra.
+
 ## 0.38.4
 - **Fotocamera: meno richieste di permesso su iPhone.** Dopo una scansione il flusso della fotocamera resta aperto 90 secondi (poi si rilascia, e subito se l'app va in secondo piano): le scansioni di fila non rifanno la domanda.
 
