@@ -719,6 +719,31 @@ class Inventory:
                             "stato": "SCADUTO" if g < 0 else "OGGI" if g == 0 else "IN_SCADENZA"})
         return sorted(out, key=lambda e: (e["giorni"], e["nome"].casefold()))
 
+    def per_ricette(self, massimo: int = 60, oggi: Optional[date] = None) -> dict:
+        """Cosa c'e in casa e in cantina da proporre per cucinare: prima cio che scade prima. I pezzi gia scaduti non si propongono
+        (si contano a parte). {alimenti: [{nome, qta, giorni|None}], scaduti: n}."""
+        oggi = oggi or date.today()
+        tot: Dict[str, dict] = {}
+        scaduti = set()
+        for (k, _loc), lots in self._lotti().items():
+            for d, n in lots:
+                if d is not None and d < oggi:
+                    scaduti.add(k)
+                    continue
+                e = tot.setdefault(k, {"qta": 0.0, "giorni": None})
+                e["qta"] += n
+                if d is not None:
+                    g = (d - oggi).days
+                    e["giorni"] = g if e["giorni"] is None else min(g, e["giorni"])
+        out = []
+        for k, e in tot.items():
+            p = self.prodotto(k) or {}
+            nome = str(p.get("prodotto") or "").strip()
+            if nome:
+                out.append({"nome": nome, "qta": int(e["qta"]) if float(e["qta"]).is_integer() else e["qta"], "giorni": e["giorni"]})
+        out.sort(key=lambda a: (a["giorni"] is None, a["giorni"] or 0, a["nome"].casefold()))
+        return {"alimenti": out[:massimo], "scaduti": len(scaduti)}
+
     # --- fogli facoltativi ----------------------------------------------
     def _opz(self, sheet: str, fresh: bool = False):
         """Righe di un foglio che puo non esistere (bozze, log_ai): se manca, elenco vuoto."""

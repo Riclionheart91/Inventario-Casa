@@ -3,7 +3,7 @@
    Tutto e facoltativo: se qualcosa non e supportato i fogli si chiudono come prima, con il loro pulsante. */
 (function () {
   'use strict';
-  var SEL = '#scheda,#offscheda,#etichetta,#chat-ai,#pick,#coda-foglio';
+  var SEL = '#scheda,#offscheda,#etichetta,#chat-ai,#ricette,#pick,#coda-foglio';
   var SOGLIA = 110;      // px trascinati verso il basso oltre i quali il foglio si chiude
   var VELOCE = 0.55;     // px/ms: un gesto rapido chiude anche con meno spazio
   var ZONA = 48;         // px in alto (maniglia e barra del titolo) da cui si puo sempre trascinare

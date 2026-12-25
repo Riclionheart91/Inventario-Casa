@@ -82,7 +82,7 @@ class TElementiNuovi(unittest.TestCase):
         js = leggi("fogli.js")
         for pezzo in ("touchmove", "prefers-reduced-motion", "SOGLIA", "fg-maniglia", "Escape", "scorribile"):
             self.assertIn(pezzo, js)
-        self.assertIn("#scheda,#offscheda,#etichetta,#chat-ai,#pick,#coda-foglio", js)
+        self.assertIn("#scheda,#offscheda,#etichetta,#chat-ai,#ricette,#pick,#coda-foglio", js)
         self.assertIn(".fg-maniglia", leggi("ios.css"))
 
     def test_vibrazione_non_bloccante(self):

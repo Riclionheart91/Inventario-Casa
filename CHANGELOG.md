@@ -5,6 +5,7 @@ Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamen
 
 
 ## 0.39.0
+- **«Cosa cucino?»:** in Stock (e nel pulsante «+») l'AI propone fino a 3 ricette con quello che hai in casa e in cantina, partendo da ciò che scade prima, e dice cosa manca. I pezzi già scaduti non vengono proposti. Puoi scrivere una preferenza (veloce, vegetariano, per 4); le «Regole della casa» valgono anche qui. A Gemini vanno solo nomi, quantità e giorni alla scadenza. Serve la chiave Gemini; nel foglio non si scrive nulla.
 - **Spesa › «Finiranno presto»:** dagli scarichi degli ultimi 90 giorni l'app stima quali tipi finiranno entro circa 10 giorni, prima che arrivino sotto la scorta minima. Serve uno storico (scarichi in almeno due giorni diversi, il primo di 14 giorni fa o più). Gli spostamenti non contano come consumo. Sola lettura: nel foglio non cambia nulla.
 
 ## 0.38.6

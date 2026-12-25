@@ -168,3 +168,7 @@ Una copia dell'interfaccia, pubblicata su GitHub Pages, che parla con l'add-on p
 - Tutto il resto richiede la rete e lo dice chiaramente («Serve la rete»): nuovo prodotto con foto, AI, stampa, impostazioni.
 - **Vibrazione leggera** su carico/scarico confermato, annulla, apertura del «+» e chiusura di un foglio. Si spegne in Impostazioni › Aspetto e vibrazione. Su iPhone dipende dal sistema.
 - Limite noto: se l'app viene chiusa e riaperta senza connessione, la pagina può non aprirsi (non c'è una copia offline dell'app). Le azioni in coda restano e partono alla prima apertura con rete.
+
+## Cosa cucino? e Finiranno presto (dalla 0.39.0)
+- **Cosa cucino?** (in Stock e nel pulsante «+»): l'AI propone fino a 3 ricette con quello che hai in casa e in cantina, partendo da ciò che scade prima, e indica cosa manca. I pezzi già scaduti non vengono proposti. Serve `gemini_api_key`; a Gemini vanno solo nomi dei prodotti, quantità e giorni alla scadenza, più la preferenza che scrivi e le «Regole della casa». Nel foglio non si scrive nulla. Le ricette sono suggerimenti: controlla allergeni e stato degli alimenti.
+- **Spesa › Finiranno presto:** i tipi che, al ritmo degli scarichi degli ultimi 90 giorni, finiranno entro circa 10 giorni.

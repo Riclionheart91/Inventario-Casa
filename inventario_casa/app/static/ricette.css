@@ -1,0 +1,17 @@
+/* «Cosa cucino?» */
+#v-stock .ric-apri{width:100%;min-height:50px;margin:0 0 8px;border-radius:12px;background:var(--s1);color:var(--acc)}
+#ricette{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column}
+#ricette .sc-bar{display:grid;grid-template-columns:minmax(44px,1fr) minmax(0,auto) minmax(44px,1fr);align-items:center;gap:8px;padding:14px 8px 4px;min-height:56px}
+#ricette .sc-bar b{text-align:center;font-size:1rem;font-weight:600}
+#ricette .sc-bar .sq.fine{justify-self:end;width:auto;height:auto;min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--acc);font-size:1rem;font-weight:600}
+#ricette .sc-body{flex:1;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#ricette .ric-form{display:flex;flex-direction:column;gap:8px}
+#ricette .ric-form input{font-size:max(16px,1rem);min-height:44px}
+#ricette .ric{margin:12px 0 0;cursor:default}
+#ricette .ric h2{margin:0 0 4px;font-size:1rem}
+#ricette .ric p{margin:8px 0;line-height:1.4}
+#ricette .ric ol{margin:8px 0 0;padding-left:20px;line-height:1.45}
+#ricette .ric li{margin:0 0 6px}
+#ricette .ric-manca{color:var(--acc)}
+@media (max-width:743px),(max-height:599px){#ricette{top:12px;border-radius:14px 14px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.5);overflow:hidden}}
+@media (min-width:744px) and (min-height:600px){#ricette{top:40px;bottom:40px;margin:0 auto;width:min(620px,92vw);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5);overflow:hidden}}

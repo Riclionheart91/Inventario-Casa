@@ -116,6 +116,7 @@
     if (path === 'api/ricerca/prova') return { fonte: 'DuckDuckGo', risultati: 6, primo: 'Spaghetti n.5 Barilla — https://www.esempio.it/p', errore: '' };
     if (path === 'api/regole/scarta') return { ok: true };
     if (path === 'api/ai/memoria/svuota') return { svuotate: 48 };
+    if (path === 'api/ricette') return { scaduti: 1, usati: 14, ricette: [{ titolo: 'Frittata al latte', minuti: 15, porzioni: 2, usa: ['Latte UHT intero', 'Uova fresche'], manca: ['Parmigiano'], passi: ['Sbatti le uova con il latte.', 'Cuoci in padella 4 minuti per lato.'] }] };
     if (path === 'api/scadenze') return [{ barcode: 8002795002995, nome: 'Latte fresco intero', marca: 'Granarolo', luogo: 'Casa', qta: 2, scadenza: '03/11/2026', giorni: 2, stato: 'IN_SCADENZA' }, { barcode: 1, nome: 'Yogurt greco', marca: '', luogo: 'Casa', qta: 1, scadenza: '30/10/2026', giorni: -2, stato: 'SCADUTO' }];
     if ((m = /^api\/bozze\/([^/]+)\/(salva|conferma|scarta)$/.exec(path))) { if (m[2] !== 'salva') MOCKDB.bozze = MOCKDB.bozze.filter(function (x) { return x.id !== m[1]; }); return { ok: true }; }
     throw new Error('Percorso sconosciuto: ' + path);
@@ -2454,6 +2455,9 @@
     reteAggiorna(); if (CODA.conta()) reteProva(1500);
   }
 
+  function apriRicette() { if (window.apriRicette) window.apriRicette(api, toast); }
+  if ($('ric-apri')) $('ric-apri').addEventListener('click', apriRicette);
+
   /* ---------- pulsante + (azioni rapide) ---------- */
   var FAB_SCHEDE = ['stock', 'prod', 'ctrl'];   // dove serve
   function fabVoci() {
@@ -2463,9 +2467,10 @@
     v.push({ label: 'Foto della scadenza', valore: function () { show('mov'); st.tipo = 'Carico'; buildSeg('tipo', TIPI, 'tipo'); renderRiga(); $('scad-file').click(); } });
     if (st.tab !== 'ctrl') v.push({ label: 'Controllo inventario', valore: function () { show('ctrl'); } });
     v.push({ label: 'Apri la spesa', valore: function () { show('spesa'); } });
+    v.push({ label: 'Cosa cucino?', valore: apriRicette });
     return v;
   }
-  function fabAperto() { return !!document.querySelector('#scheda:not([hidden]),#offscheda,#etichetta,#chat-ai,#pick,#coda-foglio'); }
+  function fabAperto() { return !!document.querySelector('#scheda:not([hidden]),#offscheda,#etichetta,#chat-ai,#ricette,#pick,#coda-foglio'); }
   function tastieraAperta() {
     var a = document.activeElement, t = a && a.tagName;
     if (t === 'TEXTAREA' || t === 'SELECT' || (t === 'INPUT' && !/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type))) return true;
