@@ -751,7 +751,26 @@ class Inventory:
     # --- spesa ----------------------------------------------------------
     SPESA_CONFRONTO = "LE"   # come nel motore: in spesa se giacenza <= scorta minima del tipo ("LT" = solo se sotto)
 
-    def spesa(self) -> dict:
+    CONSUMO_FINESTRA, CONSUMO_STORICO_MIN, CONSUMO_PREAVVISO = 90, 14, 10   # giorni
+
+    def _ritmo_consumo(self, tipo_di: Dict[str, str], oggi: date) -> Dict[str, float]:
+        """Pezzi consumati al giorno per tipo (minuscolo), dagli scarichi degli ultimi 90 giorni. Gli spostamenti (Move/Cng)
+        non sono consumi. Serve uno storico minimo: scarichi in due giorni diversi, il primo di almeno 14 giorni fa."""
+        tot: Dict[str, float] = {}
+        giorni: Dict[str, set] = {}
+        for m in self._dicts(SH_MOV):
+            if str(m.get("Tipo", "")).strip() != "Scarico" or str(m.get("Destinazione", "") or "").strip() or str(m.get("Categoria_NEW", "") or "").strip():
+                continue
+            tipo = tipo_di.get(nbc(m.get("Barcode")))
+            d = parse_data(m.get("Data"))
+            if not tipo or d is None or not 0 <= (oggi - d).days <= self.CONSUMO_FINESTRA:
+                continue
+            tot[tipo] = tot.get(tipo, 0) + _num(m.get("Quantità", m.get("Quantita", 0)))
+            giorni.setdefault(tipo, set()).add(d)
+        return {t: q / (oggi - min(giorni[t])).days for t, q in tot.items()
+                if len(giorni[t]) >= 2 and (oggi - min(giorni[t])).days >= self.CONSUMO_STORICO_MIN}
+
+    def spesa(self, oggi: Optional[date] = None) -> dict:
         """Cosa comprare: giacenza totale per TIPO contro la scorta minima del tipo (ai_tipi). Stessa logica di aiBuildShoppingList."""
         scorta: Dict[str, float] = {}
         for t in self._dicts(SH_AIT):
@@ -788,7 +807,12 @@ class Inventory:
                          "dettaglio": " · ".join("%s %s" % (l, f(q)) for l, q in sorted(g["per"].items())) + " (%d codici)" % len(g["bcs"]),
                          "barcode": bco(best), "prodotto": g["bcs"][best]["nome"], "immagine": g["bcs"][best]["img"]})
         voci.sort(key=lambda v: (v["stato"] != "FINITO", str(v["categoria"]), str(v["sottocategoria"]), v["tipo"].lower()))
-        return {"voci": voci, "finiti": sum(1 for v in voci if v["stato"] == "FINITO"), "in_esaurimento": sum(1 for v in voci if v["stato"] != "FINITO")}
+        in_lista = {v["tipo"].lower() for v in voci}
+        ritmo = self._ritmo_consumo({nbc(b): k for k, g in gruppi.items() for b in g["bcs"]}, oggi or date.today())
+        presto = [{"tipo": g["tipo"], "giacenza": int(g["tot"]) if float(g["tot"]).is_integer() else g["tot"], "giorni": int(g["tot"] / ritmo[k])}
+                  for k, g in gruppi.items() if k not in in_lista and k in ritmo and g["tot"] > 0 and g["tot"] / ritmo[k] <= self.CONSUMO_PREAVVISO]
+        presto.sort(key=lambda v: (v["giorni"], v["tipo"].lower()))
+        return {"presto": presto, "voci": voci, "finiti": sum(1 for v in voci if v["stato"] == "FINITO"), "in_esaurimento": sum(1 for v in voci if v["stato"] != "FINITO")}
 
     # --- da inserire (foglio bozze) -------------------------------------
     BOZZE_APERTE = ("", "NUOVA", "IN_ELABORAZIONE", "PRONTA", "NON_TROVATO", "ERRORE")

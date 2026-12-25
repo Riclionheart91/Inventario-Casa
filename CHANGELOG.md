@@ -4,6 +4,9 @@ Tutte le modifiche rilevanti dell'app. Formato: versione, data, cosa cambia.
 Home Assistant mostra questo file nella pagina dell'app e prima dell'aggiornamento.
 
 
+## 0.39.0
+- **Spesa › «Finiranno presto»:** dagli scarichi degli ultimi 90 giorni l'app stima quali tipi finiranno entro circa 10 giorni, prima che arrivino sotto la scorta minima. Serve uno storico (scarichi in almeno due giorni diversi, il primo di 14 giorni fa o più). Gli spostamenti non contano come consumo. Sola lettura: nel foglio non cambia nulla.
+
 ## 0.38.6
 - **«Applica le scelte» scorre con le schede:** non è più ancorato in basso ma sta alla fine dell'elenco delle differenze Open Food Facts, come ultima voce della pagina.
 

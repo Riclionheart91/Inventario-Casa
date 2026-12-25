@@ -35,7 +35,7 @@
       { id: 'P_2', genere: 'P', gruppo: 'Prodotti da correggere', titolo: 'Latte UHT', prima: 'Latte UHT · Dispensa › Bevande', dopo: 'Latte UHT · Frigorifero › Latticini', sicurezza: 82, motivo: 'Attenzione: il latte UHT chiuso resta in dispensa.', prodotti: ['Latte UHT · Parmalat · 1 L'], campi: { nome: 'Latte UHT', categoria: 'Frigorifero', sottocategoria: 'Latticini', tipo: 'Latte' } },
       { id: 'T_Uova', genere: 'T', gruppo: 'Nuovi tipi', titolo: 'Nuovo tipo: Uova', prima: '', dopo: 'Tipo Uova', sicurezza: null, motivo: "L'AI vuole creare questo tipo di prodotto.", prodotti: ['Uova fresche · Aia · 6 pz', 'Uova bio · Fattoria · 4 pz'], campi: { tipo: 'Uova', scorta_min: 0 } }
     ],
-    spesa: { finiti: 1, in_esaurimento: 1, voci: [
+    spesa: { finiti: 1, in_esaurimento: 1, presto: [{ tipo: 'Caffè', giacenza: 2, giorni: 6 }], voci: [
       { tipo: 'Burro', categoria: 'Frigorifero', sottocategoria: 'Latticini', giacenza: 0, minima: 2, stato: 'FINITO', dettaglio: 'Casa 0 (1 codice)', barcode: 8002795002995, prodotto: 'Burro', immagine: '' },
       { tipo: 'Latte', categoria: 'Dispensa', sottocategoria: 'Bevande', giacenza: 2, minima: 2, stato: 'STA_FINENDO', dettaglio: 'Casa 2 (2 codici)', barcode: 8002795002995, prodotto: 'Latte UHT intero', immagine: '' }
     ] },
@@ -1791,6 +1791,17 @@
   function nascosteOggi() { try { var o = JSON.parse(localStorage.getItem('spesaNascoste') || 'null'); return (o && o.g === oggi() && Array.isArray(o.t)) ? o.t : []; } catch (e) { return []; } }
   function salvaNascoste(t) { try { localStorage.setItem('spesaNascoste', JSON.stringify({ g: oggi(), t: t })); } catch (e) { /* ok */ } }
   function chiusiSpesa() { try { return JSON.parse(localStorage.getItem('spesaChiusi') || '[]') || []; } catch (e) { return []; } }
+  function sezionePresto(box, presto) {   // non ancora in lista, ma al ritmo degli ultimi consumi finisce a breve
+    if (!presto || !presto.length) return;
+    var d = el('section', 'sp-presto'); d.appendChild(el('h3', '', 'Finiranno presto'));
+    presto.forEach(function (v) {
+      var r = el('div', 'sp-pr'); r.appendChild(el('b', '', v.tipo));
+      r.appendChild(el('span', '', (v.giorni < 1 ? 'entro domani' : v.giorni === 1 ? 'tra circa 1 giorno' : 'tra circa ' + v.giorni + ' giorni') + ' · ne hai ' + v.giacenza));
+      d.appendChild(r);
+    });
+    d.appendChild(el('p', 'note', 'Stima dagli scarichi degli ultimi 90 giorni.'));
+    box.appendChild(d);
+  }
   function renderSpesa(s) {
     var box = $('spesa-list'), top = $('spesa-top'), car = carrello(); box.textContent = ''; top.textContent = '';
     var tutte = s.voci || [], nasc = nascosteOggi();
@@ -1806,7 +1817,7 @@
       var b = el('button', 'btn ghost sp-ripr', 'Rimetti in lista le ' + nNasc + ' tolte oggi'); b.type = 'button';
       b.addEventListener('click', function () { salvaNascoste([]); renderSpesa(Object.assign({}, s, { voci: tutte })); loadSpesa(); }); return b;
     }
-    if (!voci.length) { box.appendChild(el('p', 'empty', nNasc ? 'Hai tolto tutto dalla lista per oggi.' : 'Scorte a posto: niente da comprare.')); var rp0 = ripristina(); if (rp0) box.appendChild(rp0); return; }
+    if (!voci.length) { box.appendChild(el('p', 'empty', nNasc ? 'Hai tolto tutto dalla lista per oggi.' : 'Scorte a posto: niente da comprare.')); var rp0 = ripristina(); if (rp0) box.appendChild(rp0); sezionePresto(box, s.presto); return; }
     var ch = el('div', 'chips'); ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', 'Filtro');
     [['Tutti', voci.length], ['Finiti', s.finiti || 0], ['In esaurimento', s.in_esaurimento || 0]].forEach(function (f) {
       var b = el('button', 'chip', f[0] + ' ' + f[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(spFiltro === f[0]));
@@ -1859,6 +1870,7 @@
     });
     if (!ordine.length) box.appendChild(el('p', 'empty', 'Nessuna voce in questo filtro.'));
     var rp = ripristina(); if (rp) box.appendChild(rp);
+    sezionePresto(box, s.presto);
   }
 
   /* ---------- condividi su Open Food Facts ---------- */

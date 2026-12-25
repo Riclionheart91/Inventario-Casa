@@ -146,3 +146,12 @@
 
 /* «Applica le scelte»: non resta ancorato, scorre con le schede e sta in fondo all'elenco (sopra la barra delle sezioni il margine di main lascia lo spazio) */
 .oc-bar,#v-bozze .oc-bar{position:static!important;margin:16px 0 8px!important}
+
+/* Finiranno presto: previsione dai consumi */
+#v-spesa .sp-presto h3{margin:24px 16px 8px;font-size:calc(13/17*1rem);font-weight:600;color:var(--tx2,var(--mut))}
+#v-spesa .sp-pr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;min-height:44px;align-items:center;padding:8px 16px;background:var(--s1);border-bottom:.5px solid var(--sep)}
+#v-spesa .sp-pr:first-of-type{border-radius:12px 12px 0 0}
+#v-spesa .sp-pr:last-of-type{border-radius:0 0 12px 12px;border-bottom:0}
+#v-spesa .sp-pr b{font-size:calc(17/17*1rem);font-weight:400;color:var(--tx)}
+#v-spesa .sp-pr span{font-size:calc(13/17*1rem);color:var(--tx2,var(--mut))}
+#v-spesa .sp-pr:first-of-type:last-of-type{border-radius:12px}
